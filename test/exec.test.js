@@ -180,19 +180,27 @@ function runPowerShell(ps, script, extraArgs = []) {
   return { code: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error }
 }
 
-/** 真实可用的 POSIX shell；没有就返回 ''。 */
+/** Return a POSIX shell that can actually start; otherwise return an empty string. */
 function realShell() {
-  const fromEnv = process.env.SHELL
-  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv
+  const candidates = [process.env.SHELL]
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
     if (!dir) continue
-    for (const n of ['sh', 'sh.exe', 'bash', 'bash.exe']) {
-      const full = path.join(dir, n)
-      try {
-        if (fs.existsSync(full) && fs.statSync(full).size > 0) return full
-      } catch {
-        /* 跳过不可读目录 */
-      }
+    for (const n of ['sh', 'sh.exe', 'bash', 'bash.exe']) candidates.push(path.join(dir, n))
+  }
+
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    try {
+      if (!fs.existsSync(candidate) || fs.statSync(candidate).size === 0) continue
+      // On Windows bash.exe can be a WSL launcher with no installed distro.
+      const probe = spawnSync(candidate, ['-c', "printf 'DSH_POSIX_SHELL_OK\\n'"], {
+        encoding: 'utf8',
+        timeout: 5000,
+        windowsHide: true,
+      })
+      if (!probe.error && probe.status === 0 && probe.stdout === 'DSH_POSIX_SHELL_OK\n') return candidate
+    } catch {
+      /* Ignore unusable candidates and continue searching. */
     }
   }
   return ''

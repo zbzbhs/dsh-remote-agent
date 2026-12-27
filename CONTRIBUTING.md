@@ -11,7 +11,7 @@
 git clone https://github.com/zbzbhs/dsh-remote-agent.git
 cd dsh-remote-agent
 
-npm install     # 只为验证 lockfile；本包零外部运行时依赖
+npm install     # 安装运行时声明与开发工具依赖
 npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 ```
 

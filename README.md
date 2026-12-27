@@ -33,9 +33,9 @@
 | **状态** | 0.10.1 —— 任务委派、真实自检、双向文件、桌面截图与后台管理；CI 覆盖 Windows / macOS / Linux |
 | **DSH** | 桌面版 / CLI，0.2.0-rc.2 验证 |
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
-| **依赖** | **零外部 npm 依赖** —— 只用 `node:` 内置模块 |
+| **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **测试** | 1090 项（1087 pass / 3 skip）· 134 条文档漂移断言 · eslint 严格档 |
+| **测试** | 1092 项（1088 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
 
 **Web 面板**（侧栏「远程同事」）：节点列表（含 CPU/内存徽章）、派发任务、
 任务状态、结果摘要、工作区变更、成品清单、日志尾巴、**环境体检**、
@@ -681,7 +681,7 @@ sessionGate: true
 ## 开发
 
 ```bash
-npm install     # 只为验证 lockfile；本包零外部运行时依赖
+npm install     # 安装运行时声明与开发工具依赖
 npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 ```
 
@@ -698,8 +698,8 @@ npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 | 层 | 命令 | 内容 |
 |---|---|---|
 | 打包自洽 | `npm run check:packaging` | `files`/`exports`/`bin`/`dsh.bundle.patch` 指向的路径必须存在 |
-| 文档漂移 | `npm run check:docs` | 102 条断言，锁住文档与代码的关键约定 |
-| 行为测试 | `npm test` | 652 条 |
+| 文档漂移 | `npm run check:docs` | 134 条断言，锁住文档与代码的关键约定 |
+| 行为测试 | `npm test` | 1092 条 |
 
 ---
 

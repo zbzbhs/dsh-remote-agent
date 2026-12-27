@@ -158,6 +158,73 @@ test('移动：默认不覆盖目标；跨盘明确报错', () => {
   }
 })
 
+test('denyPaths：canonical path check honors case-insensitive Windows semantics', () => {
+  const root = tmpRoots()
+  try {
+    const denied = path.join(root, 'Secret')
+    fs.mkdirSync(denied)
+    const svc = createFsService({ roots: [root], caseInsensitive: true, denyPaths: ['secret', 'secret-file.txt'] })
+    assert.throws(
+      () => svc.mkdir({ path: path.join(denied, 'new-dir') }),
+      (err) => err?.code === 'workspace-denied',
+    )
+    assert.equal(fs.existsSync(path.join(denied, 'new-dir')), false)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+test('写操作：符号链接别名不能绕过 denyPaths（写/建目录/移动/删除）', (t) => {
+  const root = tmpRoots()
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  const denied = path.join(root, 'secret')
+  fs.mkdirSync(denied)
+  const protectedFile = path.join(denied, 'keep.txt')
+  fs.writeFileSync(protectedFile, 'protected')
+  const protectedRootFile = path.join(root, 'secret-file.txt')
+  fs.writeFileSync(protectedRootFile, 'root protected')
+  const alias = path.join(root, 'public-link')
+  const fileAlias = path.join(root, 'public-file')
+  try {
+    fs.symlinkSync(denied, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  } catch (err) {
+    if (process.platform === 'win32' && ['EPERM', 'EACCES', 'UNKNOWN'].includes(err?.code)) {
+      t.skip('本机无法创建目录 junction')
+      return
+    }
+    throw err
+  }
+
+  const svc = createFsService({ roots: [root], caseInsensitive: process.platform === 'win32', denyPaths: ['secret', 'secret-file.txt'] })
+  const deniedPath = (err) => err?.code === 'workspace-denied'
+
+  assert.throws(
+    () => svc.write({ path: path.join(alias, 'keep.txt'), content: 'overwritten', overwrite: true }),
+    deniedPath,
+    '覆盖通过目录链接访问的受保护文件必须拒绝',
+  )
+  assert.equal(fs.readFileSync(protectedFile, 'utf8'), 'protected')
+  assert.throws(() => svc.mkdir({ path: path.join(alias, 'new-dir') }), deniedPath)
+
+  const movable = path.join(root, 'movable.txt')
+  fs.writeFileSync(movable, 'move me')
+  assert.throws(() => svc.move({ from: movable, to: path.join(alias, 'moved.txt') }), deniedPath)
+  assert.equal(fs.existsSync(movable), true, '被拒的移动必须保留源文件')
+  assert.equal(fs.existsSync(path.join(denied, 'moved.txt')), false)
+  assert.throws(() => svc.delete({ path: path.join(alias, 'keep.txt') }), deniedPath)
+  assert.equal(fs.readFileSync(protectedFile, 'utf8'), 'protected', '受保护文件不能被删除')
+
+  // File symlinks often need elevated privileges on Windows; cover them where available.
+  try {
+    fs.symlinkSync(protectedRootFile, fileAlias, 'file')
+  } catch (err) {
+    if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'UNKNOWN'].includes(err?.code)) throw err
+    return
+  }
+  assert.throws(() => svc.write({ path: fileAlias, content: 'changed', overwrite: true }), deniedPath)
+  assert.throws(() => svc.delete({ path: fileAlias }), deniedPath)
+  assert.equal(fs.readFileSync(protectedRootFile, 'utf8'), 'root protected')
+})
 test('写：原子性 —— 失败不留半截文件', () => {
   const root = tmpRoots()
   try {

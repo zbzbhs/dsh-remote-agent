@@ -9,6 +9,14 @@
 
 ---
 
+## [Unreleased]
+
+### 开发体验与测试可靠性
+
+- POSIX shell 行为测试现在会实际执行带输出校验的探测；Windows 上仅存在但不可用的 WSL `bash.exe` 不再被误认为可用 shell，测试会按设计显式 skip。
+- 同步 `pnpm-lock.yaml` 与 `package.json` 中的开发依赖，恢复 `pnpm install --frozen-lockfile`。
+- README 与贡献指南明确说明 DSH 提供 `@deepseek-ai/schemastery`，不再声称项目完全没有外部 npm 依赖。
+- 修复远程写入、建目录、移动和删除未对 realpath 后目标再次检查 denyPaths 的问题；通过 roots 内指向受保护目录的符号链接别名可绕过 deny 规则。
 ## [0.10.1] - 2026-11-02
 
 ### 🔴 修复：0.10.0 装进 profile 后整个插件不激活

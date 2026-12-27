@@ -35,9 +35,9 @@ explicitly pull them.
 | **Status** | 0.10.1 —— task delegation, real self-check, two-way file transfer, desktop screenshots and background agent management; CI covers Windows / macOS / Linux |
 | **DSH** | Desktop / CLI, verified on 0.2.0-rc.2 |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
-| **Dependencies** | **Zero external npm dependencies** —— `node:` built-ins only |
+| **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 987 (985 pass / 2 skip) · 123 doc-drift assertions · eslint strict |
+| **Tests** | 1092 (1088 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
@@ -496,7 +496,7 @@ computer.** Read **[SECURITY.md](SECURITY.md)** before deploying — especially:
 ## Development
 
 ```bash
-npm install     # only to verify the lockfile; zero runtime dependencies
+npm install     # install declared runtime and development dependencies
 npm run check   # packaging self-consistency + doc drift + all tests
 ```
 
@@ -516,8 +516,8 @@ cordis lifecycle, why `ctx.get()` is necessary).
 | Layer | Command | Content |
 |---|---|---|
 | Packaging | `npm run check:packaging` | every path referenced by `files`/`exports`/`bin`/`dsh.bundle.patch` must exist |
-| Doc drift | `npm run check:docs` | 102 assertions pinning key doc ⇄ code conventions |
-| Behavior tests | `npm test` | 652 tests |
+| Doc drift | `npm run check:docs` | 134 assertions pinning key doc ⇄ code conventions |
+| Behavior tests | `npm test` | 1092 tests |
 
 ---
 

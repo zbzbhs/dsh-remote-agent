@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerRemoteTools } from '../lib/hub/tools.js'
+import { ERROR_CODE } from '../lib/protocol.js'
 
 function setup(report, { awaitError } = {}) {
   const tools = new Map()
@@ -57,7 +58,7 @@ test('precheck:false explicitly skips the network probe', async () => {
 
 test('accept timeout returns a trackable uncertain task instead of hiding its taskId', async () => {
   const env = setup({ verdict: 'ok', blockingFailures: [] }, {
-    awaitError: (taskId) => Object.assign(new Error(`task ${taskId} accept: timeout after 100ms`), { code: 'internal' }),
+    awaitError: () => Object.assign(new Error('ack did not arrive'), { code: ERROR_CODE.TASK_ACCEPT_TIMEOUT }),
   })
   const result = await env.tools.get('remote_task').execute({ ...args, approval: 'auto' })
   assert.equal(result.accepted, false)

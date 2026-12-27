@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 
 import { NodeRegistry } from '../lib/hub/node-registry.js'
 import { registerUiRoutes, UI_API_PREFIX } from '../lib/hub/ui-routes.js'
-import { HUB_TO_NODE, TASK_STATUS, TERMINAL_STATUS, validateTaskStart } from '../lib/protocol.js'
+import { ERROR_CODE, HUB_TO_NODE, TASK_STATUS, TERMINAL_STATUS, validateTaskStart } from '../lib/protocol.js'
 
 /* ══════════════════════════════════════════════════════════════════
  * 1. 协议层：approval 缺省语义
@@ -73,6 +73,17 @@ const EXEC_SPEC = (taskId) => validateTaskStart({
   approval: 'manual',
   origin: 'hub',
 }).spec
+
+test('awaitAccepted：确认超时使用稳定的 task-accept-timeout 错误码', async (t) => {
+  const { registry } = setup(t, { ackTimeoutMs: 5 })
+  const spec = validateTaskStart({ taskId: 't-ack-timeout', goal: 'work', mode: 'agent', approval: 'auto' }).spec
+  registry.createTask({ nodeId: 'n1', spec })
+  await assert.rejects(registry.awaitAccepted(spec.taskId), (err) => {
+    assert.equal(err.code, ERROR_CODE.TASK_ACCEPT_TIMEOUT)
+    assert.match(err.message, /timeout after 5ms$/)
+    return true
+  })
+})
 
 test('createTask：manual 任务挂起在 hub，绝不发出 TASK_START', (t) => {
   const { registry, frames, events } = setup(t)

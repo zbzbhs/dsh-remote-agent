@@ -37,7 +37,7 @@ explicitly pull them.
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1092 (1088 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
+| **Tests** | 1100 (1096 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
@@ -66,6 +66,16 @@ change diffs (unified diffs of text-file edits), final artifacts, log tail,
 </p>
 
 ---
+
+## Scope remote tools to selected sessions
+
+For backward compatibility, all Agent sessions see `remote_*` tools by default. Set
+`agentToolScope: preset` in the hub configuration, clone the standard Agent preset,
+and append the [remote-agent preset plugin snippet](profiles/remote-agent-preset-plugin.cordis.yml)
+to that clone's plugin list. Select the clone only for sessions that need remote access;
+do not replace the standard preset's existing tools. The Host connection and panel stay
+active while tools, prompt, and the subagent provider are registered only in the selected
+preset scope. See [profiles/README.md](profiles/README.md) for details.
 
 ## Up and running in five minutes
 
@@ -517,7 +527,7 @@ cordis lifecycle, why `ctx.get()` is necessary).
 |---|---|---|
 | Packaging | `npm run check:packaging` | every path referenced by `files`/`exports`/`bin`/`dsh.bundle.patch` must exist |
 | Doc drift | `npm run check:docs` | 134 assertions pinning key doc ⇄ code conventions |
-| Behavior tests | `npm test` | 1092 tests |
+| Behavior tests | `npm test` | 1100 tests |
 
 ---
 

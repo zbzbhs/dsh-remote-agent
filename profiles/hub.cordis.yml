@@ -39,6 +39,8 @@
     # 是否向主 agent 注入"远程同事"用法说明（order 152）。
     # 只有 remote_* 工具、不需要提示词时置 false。
     systemPrompt: true
+    # global（默认）：兼容旧行为，所有 Agent 都看到远程工具。preset：只在单独的 Agent preset 里挂载。
+    agentToolScope: global
 
     # healthz 是否暴露 nodes/online/tasks/activePulls 计数。
     # 该路由无鉴权，置 false 时只回 {ok,plugin,role,protocol}。

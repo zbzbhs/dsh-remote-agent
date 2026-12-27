@@ -19,6 +19,25 @@
 
 ---
 
+## 按会话选择远程工具（Agent preset）
+
+默认保持兼容：`agentToolScope: global` 会把远程工具与说明注册给所有会话。
+若希望普通会话不携带远程工具 schema/token，可在 hub 配置中改为：
+
+```yaml
+agentToolScope: preset
+```
+
+然后在 DSH 的 Agent preset 管理中**复制一份标准 preset**，命名为「远程同事」，
+只在这份 preset 的 `config.plugins` 末尾追加 `profiles/remote-agent-preset-plugin.cordis.yml`
+中的两行插件声明（插件名为 `dsh-remote-agent/preset`），保存后新建/切换会话选择
+「远程同事」。不要直接覆盖标准 preset 的插件列表，否则会丢失 shell、文件等常用工具。
+
+该 consumer 在所选 preset 的 scope 内注册 `remote_*` 工具、提示词和 subagent provider；
+Host 的节点连接、Web 面板和任务状态仍由全局 hub 插件持有。卸载/切换 preset 时，
+工具与提示词随 preset disposer 一起撤销。旧版 DSH 或未安装 Agent preset registry 的
+部署继续使用默认 `global` 模式，不受影响。
+
 ## 怎么选路径：降级链
 
 三条路径不是平行三选一，是一条**条件式降级链**：能直连就不额外养服务，

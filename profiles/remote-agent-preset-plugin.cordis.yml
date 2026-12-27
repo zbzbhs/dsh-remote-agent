@@ -1,0 +1,4 @@
+# Append this child plugin to `config.plugins` of a dedicated Agent preset.
+# Do not add it to the global Host composition when `agentToolScope: preset` is used.
+- id: remote-agent-tools
+  name: 'dsh-remote-agent/preset'

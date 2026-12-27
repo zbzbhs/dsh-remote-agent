@@ -35,7 +35,7 @@
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **测试** | 1092 项（1088 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
+| **测试** | 1100 项（1096 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
 
 **Web 面板**（侧栏「远程同事」）：节点列表（含 CPU/内存徽章）、派发任务、
 任务状态、结果摘要、工作区变更、成品清单、日志尾巴、**环境体检**、
@@ -62,6 +62,15 @@
 </p>
 
 ---
+
+## 只在选定会话启用远程工具
+
+默认是兼容模式，所有 Agent 会话都能看到 `remote_*` 工具。若希望普通会话不携带
+远程工具定义与说明，可把 hub 配置设为 `agentToolScope: preset`，再复制标准 Agent
+preset 并向其插件列表追加 [preset 插件片段](profiles/remote-agent-preset-plugin.cordis.yml)。
+只将该 preset 选给需要远程能力的会话；不要覆盖标准 preset 原有插件列表。
+Host 连接和面板仍保持常驻，只有模型可见的工具、提示词及 subagent provider 按所选
+preset 注册。完整步骤与兼容说明见 [profiles/README.md](profiles/README.md)。
 
 ## 五分钟上手
 

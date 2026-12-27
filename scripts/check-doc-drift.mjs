@@ -1393,6 +1393,7 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
   const hubToolsSrc = read('lib/hub/tools.js')
   const advancedSrc = read('lib/hub/advanced-tools.js')
   const workerSrc = read('lib/node/index.js')
+  const fsRequestSrc = read('lib/node/fs-request-handler.js')
   const fileSvc = read('lib/node/file-transfer-service.js')
   const desktopSvc = read('lib/node/desktop-service.js')
   const selfcheckSvc = read('lib/node/selfcheck-service.js')
@@ -1408,14 +1409,15 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
     && /remote_interrupt/.test(hubToolsSrc)
     && /name: 'remote_file'/.test(advancedSrc)
     && /name: 'remote_screenshot'/.test(advancedSrc)
-    && /fileBegin:/.test(workerSrc)
-    && /desktopCapture:/.test(workerSrc)
-    && /selfcheck:/.test(workerSrc)
+    && /createFsRequestHandler/.test(workerSrc)
+    && /fileBegin:/.test(fsRequestSrc)
+    && /desktopCapture:/.test(fsRequestSrc)
+    && /selfcheck:/.test(fsRequestSrc)
     && /createFileTransferService/.test(fileSvc)
     && /createDesktopService/.test(desktopSvc)
     && /createSelfCheckService/.test(selfcheckSvc)
     && /createSessionGate/.test(sessionGateSrc),
-    'hub/index.js + tools.js + advanced-tools.js + node 三个服务 + session-gate.js')
+    'hub/index.js + tools.js + advanced-tools.js + fs-request-handler.js + node 三个服务 + session-gate.js')
 
   check('98', '0.10.0 文档说明新能力、限制与安全边界',
     /真实环境自检与派单前门禁/.test(rootReadme4)

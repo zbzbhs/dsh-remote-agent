@@ -289,6 +289,7 @@ node bin/dsh-remote-setup.js --doctor 你的配置.yml
 |---|---|
 | **节点** | `remote_nodes`（列表 + 负载 + 队列 + 模型清单）|
 | **任务** | `remote_task`（派发，支持 fresh gate）· `remote_status`（查进度）· `remote_cancel` / `remote_interrupt`（取消）|
+
 | **后台管理** | `remote_agents`（list / status / wait）· `remote_selfcheck`（真实环境自检）|
 | **审批** | `remote_task` 的 `approval: 'manual'` 会挂起 → 面板或工具批准/拒绝 |
 | **结果** | `remote_handoff`（结果卡）· `remote_manifest`（产物清单）· `remote_pull`（拉成品）· `remote_purge`（清理）|
@@ -296,6 +297,8 @@ node bin/dsh-remote-setup.js --doctor 你的配置.yml
 | **双向文件与桌面** | `remote_file`（stat / send / fetch）· `remote_screenshot`（Windows）|
 | **文件（写入）** | `remote_write` · `remote_mkdir` · `remote_move` · `remote_delete` —— **必须传 `confirm: "yes"`**；默认不覆盖、不递归删 |
 | **诊断** | `remote_ps`（列进程）· `remote_port`（查端口占用）· `remote_kill`（杀进程，**不可逆**，须 `confirm: "yes"`）|
+
+> **派单回执超时：** 若副机可能已收到任务、但确认回执在时限内未到，`remote_task` 会返回 `status: uncertain` 和可追踪的 `taskId`，而不是报成派发失败。先用 `remote_status` 查询该 ID；在确认前不要重新派发，以免重复执行。节点重连后会通过任务同步继续对账。
 
 ---
 

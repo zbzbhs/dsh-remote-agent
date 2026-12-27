@@ -145,7 +145,7 @@ test('收口：toPlainJson 必须覆盖 tools.js 全部 22 个工具（经 reg �
   //   2. 4 个只读文件工具：`fsOp('remote_x', ...)` —— 第一实参独立一行、4 空格缩进
   //   3. 4 个写操作工具（2026-10-20）：`writeOp('remote_x', ...)` —— 同样形态
   const direct = [...src.matchAll(/name: '(remote_[a-z_]+)'/g)].map((m) => m[1])
-  const viaHelper = [...src.matchAll(/\n {4}'(remote_[a-z_]+)',\n/g)].map((m) => m[1])
+  const viaHelper = [...src.matchAll(/\r?\n {4}'(remote_[a-z_]+)',\r?\n/g)].map((m) => m[1])
   const names = [...direct, ...viaHelper]
   assert.equal(names.length, 22, `应有 22 个工具，实际 ${names.length}: ${names.join(', ')}`)
   // 直接 reg：原 11 + selfcheck/agents/interrupt = 14；高级文件/截图工具在 advanced-tools.js 单独收口。

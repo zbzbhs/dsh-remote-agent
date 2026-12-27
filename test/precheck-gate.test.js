@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerRemoteTools } from '../lib/hub/tools.js'
 
-function setup(report) {
+function setup(report, { awaitError } = {}) {
   const tools = new Map()
   const calls = []
   let created = 0
+  let task = null
   const node = { nodeId: 'n1', online: true, status: 'online', hello: { caps: ['fs', 'exec', 'selfcheck'] }, roots: ['D:\\work'] }
   const registry = {
     list: () => [node],
@@ -13,10 +14,11 @@ function setup(report) {
     pickAutoNode: () => 'n1',
     getNode: () => node,
     fsRequest: async (...args) => { calls.push(args); return typeof report === 'function' ? report() : report },
-    createTask: () => { created += 1 },
+    createTask: ({ nodeId, spec }) => { created += 1; task = { taskId: spec.taskId, nodeId, accepted: false, status: 'queued' } },
+    awaitAccepted: async (taskId) => { if (awaitError) throw awaitError(taskId); return task },
+    getTask: (taskId) => task?.taskId === taskId ? task : null,
     listTasks: () => [],
     taskView: () => null,
-    getTask: () => null,
     limits: { ackTimeoutMs: 100 },
   }
   registerRemoteTools({
@@ -25,7 +27,7 @@ function setup(report) {
     pulls: {},
     defaults: {},
   })
-  return { tools, calls, created: () => created }
+  return { tools, calls, created: () => created, task: () => task }
 }
 
 const args = { goal: 'echo ok', mode: 'exec', approval: 'manual', workspace: 'D:\\work' }
@@ -51,4 +53,24 @@ test('precheck:false explicitly skips the network probe', async () => {
   assert.equal(result.status, 'pending_approval')
   assert.equal(env.calls.length, 0)
   assert.equal(env.created(), 1)
+})
+
+test('accept timeout returns a trackable uncertain task instead of hiding its taskId', async () => {
+  const env = setup({ verdict: 'ok', blockingFailures: [] }, {
+    awaitError: (taskId) => Object.assign(new Error(`task ${taskId} accept: timeout after 100ms`), { code: 'internal' }),
+  })
+  const result = await env.tools.get('remote_task').execute({ ...args, approval: 'auto' })
+  assert.equal(result.accepted, false)
+  assert.equal(result.status, 'uncertain')
+  assert.match(result.taskId, /^t-/)
+  assert.equal(result.taskId, env.task().taskId)
+  assert.match(result.hint, /暂不要重新派发/)
+  assert.equal(env.created(), 1)
+})
+
+test('non-timeout errors from accept waiting are still surfaced', async () => {
+  const env = setup({ verdict: 'ok', blockingFailures: [] }, {
+    awaitError: () => Object.assign(new Error('task wait aborted'), { code: 'aborted' }),
+  })
+  await assert.rejects(env.tools.get('remote_task').execute({ ...args, approval: 'auto' }), /task wait aborted/)
 })

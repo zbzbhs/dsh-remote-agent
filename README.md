@@ -3,7 +3,7 @@
 [![CI](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.19%20%7C%7C%20%3E%3D24-green)
-![dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+![runtime dependencies](https://img.shields.io/badge/runtime%20deps-1%20schemastery-blue)
 
 **简体中文** | [English](README.en.md)
 
@@ -35,7 +35,7 @@
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **测试** | 1107 项（1103 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
+| **测试** | 1107 项（1103 pass / 4 skip）· 135 条文档漂移断言 · eslint 严格档 |
 
 **Web 面板**（侧栏「远程同事」）：节点列表（含 CPU/内存徽章）、派发任务、
 任务状态、结果摘要、工作区变更、成品清单、日志尾巴、**环境体检**、

@@ -23,7 +23,7 @@
     "remote-execution",
     "task-automation",
     "self-hosted",
-    "zero-dependency",
+    "minimal-dependencies",
     "handoff",
     "artifact",
     "subagent-provider"
@@ -57,6 +57,7 @@
     "scripts",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "SECURITY.md",

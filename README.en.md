@@ -3,7 +3,7 @@
 [![CI](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.19%20%7C%7C%20%3E%3D24-green)
-![dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+![runtime dependencies](https://img.shields.io/badge/runtime%20deps-1%20schemastery-blue)
 
 [简体中文](README.md) | **English**
 
@@ -37,7 +37,7 @@ explicitly pull them.
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1107 (1103 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
+| **Tests** | 1107 (1103 pass / 4 skip) · 135 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,

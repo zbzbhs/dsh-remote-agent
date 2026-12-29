@@ -38,17 +38,16 @@ jobs:
           - os: macos-latest
             node: '22.x'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ matrix.node }}
 
-      # 本包**零外部 npm 依赖**（只用 node: 内置模块 + 一个 peer 的 schemastery）。
-      # 所以不装依赖也能跑测试 —— 这正是它能直接从 git 安装的原因。
-      # （实测过：node_modules 整个藏起来，`npm test` 524 条 + doc-drift 84 条全绿。
-      #  唯一 import schemastery 的是 lib/index.js —— DSH 插件入口，该依赖由宿主
-      #  运行时提供，没有任何测试碰到它。）
+      # 运行时代码主要使用 node: 内置模块；package.json 仍声明 DSH 入口依赖。
+      # npm install 是依赖可解析性冒烟；单元测试不需要启动 DSH，也不加载插件入口。
+      # lib/index.js 是唯一直接 import schemastery 的模块；测试通过宿主服务 mock
+      # 覆盖其余模块行为。
       #
       # 这一步的真实价值**不是**"验证 lockfile 自洽"（本仓库 .npmrc 显式
       # package-lock=false，没有 npm lockfile 可校验；pnpm-lock.yaml 是 pnpm 的
@@ -73,8 +72,8 @@ jobs:
     name: packaging (files/exports 一致性)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.x'
       - name: package.json 里 files 列出的路径必须存在
@@ -87,8 +86,8 @@ jobs:
     name: lint (eslint 严格档)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.x'
       - name: Install devDependencies

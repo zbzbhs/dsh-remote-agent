@@ -1436,6 +1436,15 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
     && /SHA256/.test(securityDoc)
     && /没有另开 Bearer HTTP/.test(securityDoc),
     'README.md 十/十一/十二节 + SECURITY.md 0.10.0 安全专节')
+
+  check('99', '中英文 README 的依赖徽章与 package.json 依赖/关键词一致',
+    /@deepseek-ai\/schemastery/.test(rootReadme4)
+    && /@deepseek-ai\/schemastery/.test(read('README.en.md'))
+    && !/dependencies-zero/.test(rootReadme4)
+    && !/dependencies-zero/.test(read('README.en.md'))
+    && !pkg.keywords.includes('zero-dependency')
+    && pkg.files.includes('README.en.md'),
+    'README.md + README.en.md + package.json')
 }
 
 /* ── 输出 ── */

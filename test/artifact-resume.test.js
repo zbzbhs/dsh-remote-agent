@@ -406,6 +406,36 @@ test('artifact-service：startOffset = 0 行为与旧版完全一致（chunk 从
   assert.equal(done.header.sha256, FULL_SHA)
 })
 
+test('artifact-service：背压失败或帧发送失败不会伪报传输成功', async (t) => {
+  for (const failure of [
+    { label: 'drain timeout', drain: async () => false, send: async () => true, doneAttempted: false },
+    { label: 'chunk send failure', drain: async () => true, send: async (header) => header.t !== 'artifact/chunk', doneAttempted: false },
+    { label: 'done send failure', drain: async () => true, send: async (header) => header.t !== 'artifact/done', doneAttempted: true },
+  ]) {
+    const dirRaw = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-resume-failed-send-'))
+    const dir = fs.realpathSync.native ? fs.realpathSync.native(dirRaw) : dirRaw
+    const ws = path.join(dir, 'ws')
+    fs.mkdirSync(ws)
+    fs.writeFileSync(path.join(ws, 'a.txt'), FULL)
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }))
+    const attempted = []
+    const artifacts = new ArtifactService({ nodeId: 'n1', caseInsensitive: true })
+
+    const result = await artifacts.pull({
+      manifest: nodeManifest(), pullId: `failed-${failure.label}`, relPath: 'a.txt', workspace: ws,
+      drain: failure.drain,
+      emit: async (header) => {
+        attempted.push(header.t)
+        return failure.send(header)
+      },
+    })
+    assert.equal(result.ok, false, `${failure.label} must fail the transfer`)
+    assert.equal(result.incomplete, true)
+    assert.equal(attempted.includes('artifact/done'), failure.doneAttempted,
+      `${failure.label} must only attempt done if the chunks were accepted`)
+  }
+})
+
 test('artifact-service：重复 pullId 被拒绝且不会覆盖原任务的取消句柄', async (t) => {
   const dirRaw = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-resume-duplicate-'))
   const dir = fs.realpathSync.native ? fs.realpathSync.native(dirRaw) : dirRaw

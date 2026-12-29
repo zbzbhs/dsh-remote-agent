@@ -99,8 +99,10 @@ def sync(tag, folder, publish):
         return
     subprocess.run(['npm', 'publish', './' + path.name, '--ignore-scripts', '--access=public',
                     '--provenance', '--registry=' + REGISTRY], cwd=folder, check=True)
-    # Allow for registry propagation. Never repeat the write on an uncertain result.
-    for pause in (1, 3, 6, 10, 20, 30):
+    # npm confirms the publish before every registry edge can serve the version.
+    # Poll long enough for normal propagation, but never repeat the write on an
+    # uncertain result: the next workflow attempt first checks exact integrity.
+    for pause in (1, 3, 6, 10, 20, 30, 45, 60, 90, 120):
         time.sleep(pause)
         if published(version, integrity):
             return

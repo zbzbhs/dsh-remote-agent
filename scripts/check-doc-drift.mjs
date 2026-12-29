@@ -564,10 +564,15 @@ for (const [i, [file, why]] of MAINT_FILES.entries()) {
  * （哪些验了/哪些要人肉/哪些要两台真机），删了会让"待实机确认"的
  * 状态重新变成没人说得清的黑箱。
  */
-check('49', '真实运行时自检脚本存在，KNOWN-ISSUES 第 8 节记录验证边界',
+check('49', '真实运行时自检与 Agent 验证状态在中英文 README/KNOWN-ISSUES 中保持一致',
   fs.existsSync(path.join(ROOT, 'scripts', 'e2e-live-check.mjs'))
-  && /e2e-live-check/.test(known) && /##\s*8\./.test(known),
-  'scripts/e2e-live-check.mjs + KNOWN-ISSUES.md 第 8 节')
+  && /e2e-live-check/.test(known) && /##\s*8\./.test(known)
+  && /agent 模式全链路 ✅/.test(known)
+  && /副机.*后端已在两台 DSH 真机上完成端到端验证/.test(read('README.md'))
+  && /worker.*backend has passed end-to-end verification on two DSH machines/.test(read('README.en.md'))
+  && !/副机.*后端不工作/.test(read('README.md'))
+  && !/backend doesn't work yet/.test(read('README.en.md')),
+  'scripts/e2e-live-check.mjs + KNOWN-ISSUES.md §8 + README.md + README.en.md')
 
 /* ── 50~56. relay 跨 NAT 降级链与 VPS 部署模板（2026-10-15 P1-6） ──
  *

@@ -35,7 +35,7 @@
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **测试** | 1100 项（1096 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
+| **测试** | 1107 项（1103 pass / 4 skip）· 134 条文档漂移断言 · eslint 严格档 |
 
 **Web 面板**（侧栏「远程同事」）：节点列表（含 CPU/内存徽章）、派发任务、
 任务状态、结果摘要、工作区变更、成品清单、日志尾巴、**环境体检**、
@@ -725,7 +725,7 @@ npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 |---|---|---|
 | 打包自洽 | `npm run check:packaging` | `files`/`exports`/`bin`/`dsh.bundle.patch` 指向的路径必须存在 |
 | 文档漂移 | `npm run check:docs` | 134 条断言，锁住文档与代码的关键约定 |
-| 行为测试 | `npm test` | 1092 条 |
+| 行为测试 | `npm test` | 1107 条（1103 pass / 4 skip） |
 
 ---
 
@@ -734,7 +734,7 @@ npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 见 **[KNOWN-ISSUES.md](KNOWN-ISSUES.md)** —— 记录了**刻意不做**的项、
 **待补验**的项、以及排查方法论。要点：
 
-- 副机 `agent` 后端不工作（`exec` 正常）—— 待定位
+- 副机 `agent` 后端已在两台 DSH 真机上完成端到端验证（见 KNOWN-ISSUES.md §8）；relay 跨 NAT 真机与 POSIX 实机覆盖仍待补齐
 - Windows 8.3 短名绕过向量未验证
 - POSIX 分支的平台实测覆盖不足（只跑过 CI）
 

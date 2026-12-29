@@ -37,7 +37,7 @@ explicitly pull them.
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1100 (1096 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
+| **Tests** | 1107 (1103 pass / 4 skip) · 134 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
@@ -538,7 +538,7 @@ cordis lifecycle, why `ctx.get()` is necessary).
 |---|---|---|
 | Packaging | `npm run check:packaging` | every path referenced by `files`/`exports`/`bin`/`dsh.bundle.patch` must exist |
 | Doc drift | `npm run check:docs` | 134 assertions pinning key doc ⇄ code conventions |
-| Behavior tests | `npm test` | 1100 tests |
+| Behavior tests | `npm test` | 1107 tests (1103 pass / 4 skip) |
 
 ---
 
@@ -548,7 +548,7 @@ See **[KNOWN-ISSUES.md](KNOWN-ISSUES.md)** —— it records things **deliberate
 not done**, items **pending verification**, and the debugging methodology.
 Highlights:
 
-- The worker `agent` backend doesn't work yet (`exec` does) —— under investigation
+- The worker `agent` backend has passed end-to-end verification on two DSH machines (see KNOWN-ISSUES.md §8); real-world relay-over-NAT and POSIX coverage are still pending
 - The Windows 8.3 short-name bypass vector is unverified
 - POSIX branches lack hands-on platform coverage (CI only)
 

@@ -31,7 +31,7 @@ function makeCopy(t) {
   // 清单必须覆盖 check-doc-drift.mjs 会读的**每一个**文件：
   // lib/client.js、lib/hub/*、lib/hub/index.js、lib/node/*、lib/index.js、
   // lib/protocol.js、lib/glob.js、lib/relay.js、profiles/README.md、
-  // KNOWN-ISSUES.md、package.json、README.md、cordis.patch.yml，
+  // KNOWN-ISSUES.md、package.json、README.md / README.en.md、cordis.patch.yml，
   // deploy/relay-vps/*（降级链断言 50~54 读它），
   // 以及断言 28 检查存在性的那些维护设施（CHANGELOG/CONTRIBUTING/SECURITY/
   // .editorconfig/.github/*）。
@@ -94,6 +94,7 @@ function makeCopy(t) {
     'package.json',
     'KNOWN-ISSUES.md',
     'README.md',
+    'README.en.md',
     'CHANGELOG.md',
     'CONTRIBUTING.md',
     'SECURITY.md',

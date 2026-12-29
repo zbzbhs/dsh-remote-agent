@@ -358,3 +358,15 @@ Node 24 下会把目录当模块入口，必然失败。用 `npm test`（内部�
    - 启动日志：`<DSH_HOME>/logs/` 与 `%APPDATA%\@deepseek-ai\dsh-desktop\logs`
 
 **安全相关的问题请走 [SECURITY.md](SECURITY.md)，不要开公开 issue。**
+
+---
+
+## 维护者：同步正式版到 npm
+
+首次配置：在 [npm 包设置](https://www.npmjs.com/package/dsh-remote-agent/access) 的 Trusted publishing 中添加 GitHub Actions，填写用户 `zbzbhs`、仓库 `dsh-remote-agent`、文件名 `npm-publish.yml`（不含路径），Environment 留空，勾选允许直接 `npm publish`。无需保存 npm token。[首次发布须在配置后两天内成功](https://docs.npmjs.com/trusted-publishers/)。
+
+1. 从 `main` 上已通过 CI 的提交打 `vX.Y.Z` 标签，版本与 `package.json` 对齐。在该提交的干净工作区执行 `npm pack --ignore-scripts`。
+2. 在 GitHub Release **草稿中先上传** `dsh-remote-agent-X.Y.Z.tgz`，再发布正式版。仅推送标签、草稿和预发布版不会发布到 npm。
+3. [Publish to npm](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/npm-publish.yml) 会核对附件的 SHA-256、标签和文件内容，发布原包并回读 npm 的 SHA-512。确认失败时先检查 npm，不要直接换版本重发。
+
+补发已有正式版：选择 **Run workflow** → `main`，输入标签（如 `v0.11.0`）。若同版本内容一致则跳过；内容冲突、缺附件或可能回退 `latest` 时停止。也可在仓库根目录运行 `python3 .github/publish_npm.py v0.11.0` 只检查不发布（需要 GitHub CLI 登录及本地标签和 `origin/main`）。

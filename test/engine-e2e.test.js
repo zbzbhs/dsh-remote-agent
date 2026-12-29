@@ -767,6 +767,73 @@ test('#26-3 queueStats：排队/并发/最久等待与 starved 判定', () => {
   assert.equal(s.starved, false, '阈值边缘（< 2 分钟）不判饿')
 })
 
+test('continuation recovery: a durable child repairs the parent claim after a worker crash', async (t) => {
+  const { engine, workspace, runner, stateDir } = makeEngine(t, { root: tmpRoot(t) })
+  const firstId = 'first'
+  const childId = 'child-after-crash'
+  const sessionId = 'session-remote-12345678-1234-1234-1234-123456789abc'
+  const checkpoint = { sessionId, length: 12, messageId: 'm1' }
+
+  const first = validateTaskStart({ taskId: firstId, goal: 'first turn', mode: 'agent', workspace }).spec
+  engine.store.create(first, { nodeId: engine.nodeId, workspace })
+  engine.store.update(firstId, {
+    status: TASK_STATUS.COMPLETED,
+    endedAt: Date.now(),
+    checkpoint,
+    sessionId,
+    exit: { runner: 'in-process' },
+  })
+
+  // Crash window under test: accept() has durably created the queued child, then
+  // the worker dies before persisting first.continuedBy = childId.
+  const child = validateTaskStart({
+    taskId: childId, goal: 'continue the first turn', mode: 'agent', continueFrom: firstId, workspace,
+  }).spec
+  engine.store.create(child, { nodeId: engine.nodeId, workspace })
+  engine.store = new TaskStore(stateDir)
+  t.after(() => engine.store.close())
+
+  runner.kind = 'in-process'
+  runner.supportsResume = true
+  let runCount = 0
+  let resumedCheckpoint
+  runner.run = async ({ checkpoint: received }) => {
+    runCount += 1
+    resumedCheckpoint = received
+    const persistedParent = JSON.parse(fs.readFileSync(engine.store.fileFor(firstId), 'utf8'))
+    const persistedChild = JSON.parse(fs.readFileSync(engine.store.fileFor(childId), 'utf8'))
+    assert.equal(persistedParent.continuedBy, childId, 'claim must be on disk before native resume begins')
+    assert.equal(persistedChild.status, TASK_STATUS.RUNNING, 'child becomes RUNNING only after its parent claim is durable')
+    return {
+      ok: true,
+      final: 'continued successfully',
+      exitCode: 0,
+      durationMs: 1,
+      sessionId,
+      checkpoint: { sessionId, length: 14, messageId: 'm2' },
+      toolCalls: [],
+    }
+  }
+
+  // Startup reconcile requeues the durable child. It must repair and durably
+  // claim the parent before invoking native resume, not fail or start fresh.
+  engine.enqueue(childId)
+  const deadline = Date.now() + 3000
+  while (engine.store.get(childId)?.status !== TASK_STATUS.COMPLETED && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  assert.equal(engine.store.get(childId).status, TASK_STATUS.COMPLETED)
+  assert.equal(runCount, 1, 'recovered continuation must run exactly once')
+  assert.deepEqual(resumedCheckpoint, checkpoint, 'recovery must resume the saved DSH session checkpoint')
+  assert.equal(engine.store.get(firstId).continuedBy, childId)
+  assert.equal(JSON.parse(fs.readFileSync(engine.store.fileFor(firstId), 'utf8')).continuedBy, childId,
+    'repaired parent claim must be durable before the resumed turn runs')
+  assert.equal(engine.store.get(childId).sessionId, sessionId)
+
+  const second = validateTaskStart({ taskId: 'second-child', goal: 'another continuation', mode: 'agent', continueFrom: firstId, workspace }).spec
+  assert.ok(engine.accept(second).rejected, 'the recovered child must consume the parent continuation slot')
+})
 test('continuation: worker owns the binding, one successor across restart and cancellation', async (t) => {
   const { engine, workspace, runner, store, stateDir, frames } = makeEngine(t, { root: tmpRoot(t) })
   const spec = (taskId, extra = {}) => validateTaskStart({ taskId, goal: 'test', ...extra }).spec

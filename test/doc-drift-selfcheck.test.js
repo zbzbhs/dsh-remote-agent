@@ -45,6 +45,7 @@ function makeCopy(t) {
   // 每次都是整批自检 ENOENT 而不是单条断言失效。
   const entries = [
     'lib/client.js',
+    'lib/mobile-view.json',
     'lib/index.js',
     'lib/protocol.js',
     'lib/glob.js',

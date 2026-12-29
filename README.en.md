@@ -37,12 +37,14 @@ explicitly pull them.
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1112 (1108 pass / 4 skip) · 135 doc-drift assertions · eslint strict |
+| **Tests** | 1124 (1120 pass / 4 skip) · 137 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
 change diffs (unified diffs of text-file edits), final artifacts, log tail,
 **environment health-check**, **workspace sharing (SMB)**, model dropdown.
+
+**dsh-go mobile**: the DSH host running this plugin also needs a compatible dsh-go native bridge, and the phone app must be able to reach its HTTP panel channel. The panel is read-only: it shows host-wide nodes, task states, approval counts and whether an Agent task is a new session or an explicit continuation. It does not dispatch, approve, cancel, or write files from the phone. It lists at most 12 nodes and 20 tasks and reports the total counts. Without the bridge, the desktop plugin is unaffected and tool lookups can still render native result cards; live panels over Relay depend on the host transport. The desktop Web panel also gains narrow-layout wrapping, larger touch targets, search, and status filters. **Automated bridge checks pass; a physical dsh-go device has not yet been verified.**
 
 > **Works out of the box**: restart DSH after install and the bundled patch
 > defaults `role: auto` (no `hubUrl` ⇒ hub), which takes effect automatically.
@@ -539,7 +541,7 @@ cordis lifecycle, why `ctx.get()` is necessary).
 |---|---|---|
 | Packaging | `npm run check:packaging` | every path referenced by `files`/`exports`/`bin`/`dsh.bundle.patch` must exist |
 | Doc drift | `npm run check:docs` | 134 assertions pinning key doc ⇄ code conventions |
-| Behavior tests | `npm test` | 1112 tests (1108 pass / 4 skip) |
+| Behavior tests | `npm test` | 1124 tests (1120 pass / 4 skip) |
 
 ---
 

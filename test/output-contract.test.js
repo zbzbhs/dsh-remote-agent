@@ -110,3 +110,24 @@ test('the default render is a display-only fallback and never throws', () => {
     assert.equal(typeof parts[0].text, 'string')
   }
 })
+
+
+test('selected read-only remote tools expose serializable bounded dsh-go cards', () => {
+  const defs = collect()
+  const samples = {
+    remote_nodes: { nodes: [] },
+    remote_task: { taskId: 't1', node: 'n1', accepted: true, status: 'queued', mode: 'agent' },
+    remote_status: { taskId: 't1', status: 'interrupted', nodeId: 'n1', mode: 'agent' },
+    remote_handoff: { taskId: 't1', available: false, status: 'running' },
+  }
+  for (const [name, value] of Object.entries(samples)) {
+    const build = defs.get(name)?.output.presentationMeta
+    assert.equal(typeof build, 'function', `${name} should expose native read-only metadata`)
+    const meta = build({}, value)
+    assert.equal(meta['dsh-go/view'].type, 'stack')
+    const json = JSON.stringify(meta)
+    assert.ok(Buffer.byteLength(json, 'utf8') <= 8192)
+    assert.doesNotThrow(() => JSON.parse(json))
+  }
+  assert.equal(defs.get('remote_pull').output.presentationMeta, undefined, 'file transfer is not surfaced in the phone card')
+})

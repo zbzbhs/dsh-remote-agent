@@ -86,7 +86,8 @@
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
   },
   "scripts": {
     "test": "node --test test/*.test.js",
@@ -103,5 +104,31 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "远程同事",
+      "en": "Remote agents"
+    },
+    "icon": "computer",
+    "contributes": {
+      "panels": [
+        {
+          "id": "remote-agents",
+          "title": {
+            "zh": "远程同事",
+            "en": "Remote agents"
+          },
+          "icon": "computer",
+          "placement": [
+            "session.tab",
+            "features",
+            "chat.panel"
+          ],
+          "view": "lib/mobile-view.json"
+        }
+      ]
+    }
   }
 }

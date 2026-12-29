@@ -168,3 +168,13 @@ test('轮询依赖里带 tick（刷新按钮靠它触发重拉）', () => {
   const seg = code.slice(i, i + 400)
   assert.match(seg, /\}, \[setState, state\.mode, tick\]\)/, '依赖数组应含 tick（否则刷新按钮无效）')
 })
+
+
+test('Web 面板窄屏目标、任务筛选与详情回包隔离', () => {
+  assert.match(client, /@container dra \(max-width: 560px\)/, '窄容器须换行而不是横向溢出')
+  assert.match(client, /min-height:36px/, '窄容器操作必须有触屏尺寸')
+  assert.match(client, /className: 'dra-in dra-search'/, '任务可按目标 / ID / 节点搜索')
+  assert.match(client, /role: 'group', 'aria-label': '任务状态筛选'/, '筛选控件须有辅助技术语义')
+  assert.match(client, /d\.task\.taskId === selected/, '旧任务详情回包不得串到新选择')
+  assert.match(client, /const timer = setInterval\(loadDetail, 4000\)/, '打开的任务详情要与列表同步刷新')
+})

@@ -840,7 +840,7 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
   check('73', '#26-4 面板任务列表按状态分组，运行中置顶且显示已跑时长',
     /ACTIVE_STATUSES/.test(panelClient)
     && /activeTasks/.test(panelClient)
-    && /运行中（/.test(panelClient)
+    && /未结束（/.test(panelClient)
     && /已跑 /.test(panelClient),
     'lib/client.js（ACTIVE_STATUSES + 运行中分组 + 已跑时长）')
 
@@ -1385,6 +1385,38 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
     missing.length === 0
       ? 'README.md（七/八/九 三节 + 安全边界 + 设计理由）'
       : `README.md 缺少小节：${missing.join('、')}`)
+}
+
+/* ── 96a. dsh-go bridge stays optional, projected and disposable ── */
+{
+  const mobile = read('lib/mobile.js')
+  const entry = read('lib/index.js')
+  const manifest = JSON.parse(read('package.json'))
+  const nativeView = read('lib/mobile-view.json')
+  const mobileDocs = read('README.md')
+  const englishMobileDocs = read('README.en.md')
+  check('96a', 'dsh-go 原生面板使用可选 scoped inject、有限只读投影并随卸载清理',
+    /ctx\.inject\(\['dshGo'\]/.test(mobile)
+    && !/inject\s*:\s*\[[^\]]*dshGo/.test(entry)
+    && /setInterval\(push, 4000\)/.test(mobile)
+    && /clearInterval\(timer\)/.test(mobile)
+    && /registry\.list\(\)/.test(mobile)
+    && /\.slice\(0, 12\)/.test(mobile)
+    && /\.slice\(0, 20\)/.test(mobile)
+    && /goal|workspace|logTail/.test(mobile)
+    && /handles\.mobile\?\.\(\)/.test(entry)
+    && manifest.dshGo?.contributes?.panels?.[0]?.view === 'lib/mobile-view.json'
+    && nativeView.includes('data.tasks')
+    && /不在手机端派单/.test(mobileDocs)
+    && /does not dispatch/.test(englishMobileDocs),
+    'lib/mobile.js + lib/mobile-view.json + package.json + index lifecycle + README privacy boundary')
+  check('96b', 'Web 面板窄屏触控、检索与详情一致性保护',
+    /container: dra \/ inline-size/.test(read('lib/client.js'))
+    && /@container dra \(max-width: 560px\)/.test(read('lib/client.js'))
+    && /taskFilter/.test(read('lib/client.js'))
+    && /detail\.task\.taskId === t\.taskId/.test(read('lib/client.js'))
+    && /loadDetail, 4000/.test(read('lib/client.js')),
+    'lib/client.js narrow container + filters + taskId-guarded polling')
 }
 
 /* ── 97~98. 0.10.0 全面升级：实现接线与公开文档必须同步 ── */

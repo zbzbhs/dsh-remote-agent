@@ -1,0 +1,71 @@
+{
+  "type": "stack",
+  "title": {
+    "$": "data.title"
+  },
+  "children": [
+    {
+      "type": "text",
+      "text": {
+        "$": "data.note"
+      },
+      "tone": "muted"
+    },
+    {
+      "type": "row",
+      "children": [
+        {
+          "type": "metric",
+          "label": {
+            "$": "data.labels.online"
+          },
+          "value": {
+            "$": "data.online"
+          }
+        },
+        {
+          "type": "metric",
+          "label": {
+            "$": "data.labels.active"
+          },
+          "value": {
+            "$": "data.active"
+          }
+        },
+        {
+          "type": "metric",
+          "label": {
+            "$": "data.labels.approval"
+          },
+          "value": {
+            "$": "data.approval"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": {
+        "$": "data.labels.nodes"
+      }
+    },
+    {
+      "type": "list",
+      "items": {
+        "$": "data.nodes"
+      }
+    },
+    {
+      "type": "text",
+      "text": {
+        "$": "data.labels.tasks"
+      }
+    },
+    {
+      "type": "list",
+      "items": {
+        "$": "data.tasks"
+      }
+    }
+  ]
+}

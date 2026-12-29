@@ -18,6 +18,7 @@
 - 修复 worker 在“续聊子任务已落盘、父任务一次性 claim 尚未落盘”之间崩溃后的恢复：启动重排时只允许唯一的 queued 后继先持久化 claim，再将子任务标为 running；不会误判失败或重新开放父会话。新增崩溃窗口回归测试。
 - ArtifactService 拒绝并发复用同一个 pullId，避免重复请求覆盖取消句柄、让旧传输失去取消能力；文件预哈希失败时也会清理活动 pull 记录。新增并发取消回归测试。
 - 产物传输遇到背压等待失败或 chunk 发送失败时停止发送，不再继续发伪成功的 `artifact/done`；新增失败收尾回归测试。
+- 即使 worker 配置不恢复遗留 queued 任务，重启后仍可通过 cancel 将其结束为 aborted，避免任务卡在 queued 且无法清理。
 - headless-only 配置显式使用空 `inject`，并设置 `preferHeadless: true`；不再把空 inject 当作通用 worker 配置。
 
 ### 文档准确性

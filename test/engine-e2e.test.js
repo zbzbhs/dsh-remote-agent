@@ -484,6 +484,21 @@ test('[D6 回归] cancel 在跑的任务 → 落成 aborted（不是 failed）',
   engine.queue.length = 0
 })
 
+test('engine：重启后未重排的 queued 任务仍可取消', async (t) => {
+  const root = tmpRoot(t)
+  const { engine, store, frames, workspace } = makeEngine(t, { root })
+  const spec = validateTaskStart({
+    taskId: 't-stranded-queued', goal: 'must not run', mode: 'exec', workspace,
+  }).spec
+  store.create(spec, { nodeId: engine.nodeId, workspace })
+  assert.equal(engine.queue.includes(spec.taskId), false, '模拟 resumeQueued=false 的恢复形态')
+
+  assert.equal(await engine.cancel(spec.taskId), true)
+  assert.equal(store.get(spec.taskId).status, TASK_STATUS.ABORTED)
+  const end = await waitFrame(frames, 'task/end', (d) => d.taskId === spec.taskId)
+  assert.equal(end.data.status, TASK_STATUS.ABORTED)
+})
+
 test('engine e2e：cancel 未知 taskId → 回 failed/unknown 且返回 false', async (t) => {
   const root = tmpRoot(t)
   const { engine, frames } = makeEngine(t, { root })

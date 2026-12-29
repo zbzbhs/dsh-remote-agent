@@ -16,6 +16,7 @@
 - Worker 向导与模板统一生成 `inject: ['tools', 'agentLoop', 'sessions']`，修复默认 `inject: []` 让 in-process Agent 没有 shell/文件工具的问题；中英文 README、排障手册、示例及文档漂移守卫同步修正。
 - `InProcessRunner` 同时识别旧版 `agentLoop.createAgent/resume` 与新版 `ctx.agents.create/resume`，保留独立任务会话和显式续聊语义；新版服务组合增加回归测试。DSH 0.2.0-rc.2 仍是当前最后一次真机验证，新 API 的跨版本真机验证尚待完成。
 - 修复 worker 在“续聊子任务已落盘、父任务一次性 claim 尚未落盘”之间崩溃后的恢复：启动重排时只允许唯一的 queued 后继先持久化 claim，再将子任务标为 running；不会误判失败或重新开放父会话。新增崩溃窗口回归测试。
+- ArtifactService 拒绝并发复用同一个 pullId，避免重复请求覆盖取消句柄、让旧传输失去取消能力；文件预哈希失败时也会清理活动 pull 记录。新增并发取消回归测试。
 - headless-only 配置显式使用空 `inject`，并设置 `preferHeadless: true`；不再把空 inject 当作通用 worker 配置。
 
 ### 文档准确性

@@ -406,6 +406,43 @@ test('artifact-service：startOffset = 0 行为与旧版完全一致（chunk 从
   assert.equal(done.header.sha256, FULL_SHA)
 })
 
+test('artifact-service：重复 pullId 被拒绝且不会覆盖原任务的取消句柄', async (t) => {
+  const dirRaw = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-resume-duplicate-'))
+  const dir = fs.realpathSync.native ? fs.realpathSync.native(dirRaw) : dirRaw
+  const ws = path.join(dir, 'ws')
+  fs.mkdirSync(ws)
+  fs.writeFileSync(path.join(ws, 'a.txt'), FULL)
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }))
+
+  const artifacts = new ArtifactService({ nodeId: 'n1', caseInsensitive: true })
+  let releaseEmit
+  let emitStarted
+  const started = new Promise((resolve) => { emitStarted = resolve })
+  const blocked = new Promise((resolve) => { releaseEmit = resolve })
+  const first = artifacts.pull({
+    manifest: nodeManifest(), pullId: 'same-pull', relPath: 'a.txt', workspace: ws,
+    emit: async () => {
+      emitStarted()
+      await blocked
+      return true
+    },
+  })
+  await started
+
+  await assert.rejects(
+    artifacts.pull({
+      manifest: nodeManifest(), pullId: 'same-pull', relPath: 'a.txt', workspace: ws,
+      emit: async () => true,
+    }),
+    (err) => err.code === 'artifact-pull-duplicate',
+  )
+  assert.equal(artifacts.cancel('same-pull'), true, '取消仍指向首个在途传输')
+  releaseEmit()
+  const result = await first
+  assert.equal(result.aborted, true)
+  assert.equal(artifacts.active.has('same-pull'), false, '完成后移除取消句柄')
+})
+
 test('artifact-service：startOffset 越界（> 文件大小）必须报 hash-mismatch', async (t) => {
   await assert.rejects(
     nodePull(t, FULL, FULL.length + 1),

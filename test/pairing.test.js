@@ -169,7 +169,7 @@ test('doctorChecks（worker）：坏 pair → 配对码检查红且带修法（�
 test('buildWorkerYaml：pair 模式输出 pair 一行，且不再出现 hubUrl/token', () => {
   const code = encodePairCode({ hubUrl: 'ws://192.168.1.10:19387/api/remote-agent/node', token: 'nt_abc' })
   const yaml = buildWorkerYaml({ pair: code, nodeId: 'slave-pc', roots: ['D:\\work'] })
-  assert.match(yaml, /inject:\s*\[\]/, 'pair 模式同样必须自带 inject: []')
+  assert.match(yaml, /inject:\s*\['tools', 'agentLoop', 'sessions'\]/, 'pair 模式同样必须注入 worker Agent 服务')
   assert.match(yaml, /pair:\s*dshra1:\/\//, 'base64url 字符集 YAML 安全，无需引号')
   assert.ok(!/hubUrl:/.test(yaml))
   assert.ok(!/token:/.test(yaml))

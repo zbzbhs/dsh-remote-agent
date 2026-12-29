@@ -10,7 +10,10 @@
 #   插件被挂载两次 → 启动失败（double-mount）。本文件是"覆盖那一行"。
 #
 # 关键点：
-#   - 副机不需要 webServer；缺 agentLoop 时自动降级到 headless 后端，不报错。
+#   - 本模板用于 DSH in-process Agent：worker inject 必须是 tools/agentLoop/sessions。
+#     不要复制 hub 的 webServer/systemPrompt 依赖；服务名缺失会让整行停在 PENDING。
+#   - headless-only 组合应同时设置 preferHeadless: true 与 `inject: []`，让 worker 行启动
+#     后明确选择 headless；不要在该组合中声明不存在的 agentLoop/sessions。
 #   - hub 不可达时**不会**阻塞或失败：连接在后台退避重试（1s→30s，带抖动），
 #     期间本机 dsh 正常可用，已受理的任务照跑（断连不终止）。
 #   - relay 模式双方都在 NAT 后也能用；direct 模式需要 hub 侧有可达地址。
@@ -23,14 +26,9 @@
 # 关闭本插件：给该行加 `disabled: true`（同 id），不要删文件。
 - id: remote-agent
   name: dsh-remote-agent
-  # ⚠ 副机**必须**清空 inject。
-  #
-  # 包内 cordis.patch.yml 给这一行声明了 `inject: ['webServer','tools','systemPrompt']`
-  # —— 那是 hub 需要的服务。而副机 profile 里**没有这些服务**，若不清空，这一行会
-  # 一直停在 PENDING **永远不激活**，副机也就永远不拨入 hub。
-  #
-  # loader 按 id 覆盖：这里写 `inject: []` 就覆盖掉包内的声明。
-  inject: []
+  # 覆盖 hub 的服务依赖：副机 Agent 需要 tools/agentLoop/sessions，不需要 webServer。
+  # loader 按 id 覆盖包内 inject，必须写清 worker 实际使用的服务。
+  inject: ['tools', 'agentLoop', 'sessions']
   config:
     role: worker
 
@@ -55,6 +53,6 @@
     # stateDir: 'C:\Users\you\.dsh-remote-agent'   # 缺省 ~/.dsh-remote-agent
     # denyPaths: []                                # 额外禁止访问的路径
     # dshBin: 'dsh'                                # headless 回退用的 dsh
-    # preferHeadless: false                        # true = 强制 headless 后端
+    # preferHeadless: false                        # true = 强制 headless 后端；此时用 inject: []
     # maxConcurrent: 2                             # 并发任务上限
     # resumeQueued: true                           # 启动时重跑遗留 queued 任务

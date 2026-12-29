@@ -56,8 +56,8 @@ const roots = (values.roots ? values.roots.split(/[,;]+/) : [path.join(root, 'ws
 for (const r of roots) fs.mkdirSync(r, { recursive: true })
 
 /* ── worker：最小 ctx（logger/effect/get）──────────────────────────
- * 与 DSH 里真实的副机一致：没有 webServer / systemPrompt —— 副机
- * inject: [] 拿不到它们，worker 全部按可选处理。 */
+ * 与 headless-only worker profile 一致：没有 webServer / systemPrompt / Agent 服务，
+ * 因而 worker 走可选服务探测和 headless runner。 */
 const logs = []
 const logger = {
   info: (m, e) => logs.push(['info', m, e]),

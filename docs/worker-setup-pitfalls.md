@@ -11,7 +11,7 @@
 
 | 条件 | 不满足时的症状 |
 |---|---|
-| 1. `role: worker` + `inject` 含 `tools`/`agentLoop`/`sessions` | 任务能派进来但 **agent 拿不到任何工具**（连 shell 都没有） |
+| 1. `role: worker` + Agent 模式 `inject` 含 `tools`/`agentLoop`/`sessions` | Agent 有工具并能启动；缺依赖会停在 PENDING 或无工具 |
 | 2. `agent-default-model` 指向**能用的** provider + 兼容的模型 | 任务秒失败，`TRANSPORT` / `UNSUPPORTED_REASONING_EFFORT` |
 | 3. `roots` 至少一项且真实存在 | `task/end failed(workspace-denied)` |
 | 4. 插件版本与 hub 匹配 | 行为诡异（旧版没有新修的路由/字段） |
@@ -255,7 +255,7 @@ node "D:\DeepSeek Harness\resources\runtime\pnpm\bin\pnpm.cjs" add 'github:zbzbh
 | 角色 | `inject` 必须包含 | 漏了会怎样 |
 |---|---|---|
 | `hub` | `webServer` + `tools` + `systemPrompt` | **hub 半死**：路由活着但 8 个工具全丢，插件页显示「异常」 |
-| `worker` | `tools` + `agentLoop` + `sessions` | **agent 无工具**：能推理但不能干活 |
+| `worker`（in-process Agent） | `tools` + `agentLoop` + `sessions` | 缺 `tools` 时 Agent 无 shell/文件工具；缺 Agent 服务可能停在 PENDING |
 | `''`（未配置）| `webServer`（够注册引导路由）| 面板拿不到引导 |
 
 **hub 侧的失败形态特别隐蔽**：`applyHub` 里工具注册在路由注册**之后**，

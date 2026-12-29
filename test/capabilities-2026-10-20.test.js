@@ -27,7 +27,7 @@ import {
   normalizePort,
   portUsage,
 } from '../lib/node/process-service.js'
-import { planFixes, undoFix, isManagedBackup } from '../lib/auto-fix.js'
+import { applyFixPlan, planFixes, undoFix, isManagedBackup } from '../lib/auto-fix.js'
 import { probeExternalTools, toolCatalog } from '../lib/external-tools.js'
 
 /* ═══════════════ 1. 写操作护栏 ═══════════════ */
@@ -318,6 +318,21 @@ test('修复计划：只把机械可判定的项标为可修', () => {
   for (const s of plan.skipped) {
     assert.ok(typeof s.reason === 'string' && s.reason !== '', `${s.id} 必须说明为什么不能自动修`)
   }
+})
+
+test('修复应用：headless-only worker 保留空 inject', () => {
+  let written = ''
+  const result = applyFixPlan({
+    plan: { file: '/tmp/worker.yml', fixable: [{ id: 'role', label: 'role' }] },
+    writePatchBlock: ({ blockYaml }) => { written = blockYaml; return { ok: true, file: '/tmp/worker.yml', backup: '/tmp/worker.bak' } },
+    readFile: () => '- id: remote-agent\n',
+    role: 'worker',
+    preferHeadless: true,
+  })
+  assert.equal(result.ok, true)
+  assert.match(written, /^ {2}inject:\s*\[\]$/m)
+  assert.match(written, /^ {4}preferHeadless: true$/m)
+  assert.doesNotMatch(written, /agentLoop|sessions|tools/)
 })
 
 test('修复计划：绝不给出 0.0.0.0（会让 DSH 启动崩溃）', () => {

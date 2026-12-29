@@ -125,6 +125,28 @@ test('inject：worker 需要的是另一组服务', () => {
   assert.match(it.detail, /agentLoop|sessions/, 'worker 缺的是 agentLoop/sessions')
 })
 
+test('inject：显式 headless-only worker 要求空 inject，不误报 Agent 服务缺失', () => {
+  const r = envChecks({
+    role: 'worker',
+    config: { role: 'worker', preferHeadless: true, inject: [], roots: ['/tmp'] },
+  })
+  const it = byId(r, 'inject')
+  assert.ok(it)
+  assert.equal(it.ok, true)
+  assert.match(it.label, /headless-only/)
+})
+
+test('inject：headless-only worker 仍拒绝会阻塞启动的额外依赖', () => {
+  const r = envChecks({
+    role: 'worker',
+    config: { role: 'worker', preferHeadless: true, inject: ['agentLoop'], roots: ['/tmp'] },
+  })
+  const it = byId(r, 'inject')
+  assert.ok(it)
+  assert.equal(it.ok, false)
+  assert.match(it.fix, /inject: \[\]/)
+})
+
 test('inject：config 里没有 inject 字段时跳过（不误报）', () => {
   // inject 通常在 loader 行上，config 快照里可能拿不到
   const r = envChecks({ role: 'hub', config: { role: 'hub' } })

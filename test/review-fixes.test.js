@@ -170,7 +170,7 @@ test('task-store 的 prune 必须有调用方（否则终态记录无限累积�
 test('runner.js：createAgent 必须带上默认模型选择', () => {
   const code = stripComments(read('lib/node/runner.js'))
   // 必须从 agentDefaultModel 取选择
-  assert.match(code, /ctx\.get\(['"]agentDefaultModel['"]\)/, '应从 agentDefaultModel 取默认模型')
+  assert.match(code, /getService\(this\.ctx, ['"]agentDefaultModel['"]\)/, '应从 agentDefaultModel 取默认模型')
   assert.match(code, /currentSelection\(\)/, '应调用 currentSelection()')
   // 不能写死 agentOptions: undefined（那会让 {{model}} 无值 → turn 1 抛错）
   assert.ok(

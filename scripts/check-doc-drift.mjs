@@ -306,23 +306,18 @@ for (const [i, [file, why]] of MAINT_FILES.entries()) {
     fs.existsSync(path.join(ROOT, file)), why)
 }
 
-/* ── 29~31. 副机配置必须写明 inject: [] ──
+/* ── 29~31. 副机配置必须注入 worker Agent 服务 ──
  *
- * 部署必读：包内 patch 给 remote-agent 行声明了
- * inject: ['webServer','tools','systemPrompt']（hub 需要），而副机没有这些服务。
- * 不清空的话该行永远停在 PENDING、永不激活 —— 副机永远不拨入，
- * 且没有任何报错（实测踩到）。
+ * worker profile 以 tools/agentLoop/sessions 覆盖 hub 的 webServer/tools/systemPrompt。
+ * 空 inject 仅留给没有 Agent 服务的 headless-only 组合；两种模式不可混用。
  */
 {
   const workerProfile = read('profiles/worker.cordis.yml')
   const rootReadme = read('README.md')
-  check('29', 'profiles/worker.cordis.yml 里有 inject: []',
-    /^\s*inject:\s*\[\]\s*$/m.test(workerProfile),
-    'profiles/worker.cordis.yml（副机不清空 inject 会永远 PENDING）')
-  // 2026-10-17 改：原断言锁的是 `inject: []`（README 教用户写这个）——
-  // **那是错的**：副机 agent 的 ctx 继承插件的依赖声明，`inject: []` 会让
-  // agent 没有任何 shell/文件工具，任务"跑完了但什么都没干"（实测踩过）。
-  // 正确写法是 worker 三件套。断言跟着改，否则文档会退回错误建议。
+  check('29', 'worker profile 注入 tools/agentLoop/sessions',
+    /^\s*inject:\s*\['tools', 'agentLoop', 'sessions'\]\s*$/m.test(workerProfile),
+    'profiles/worker.cordis.yml（Agent 模式必须注入 worker 服务）')
+  // Agent 模式需要 worker 三件套；headless-only 的空 inject 不能被误写成通用建议。
   check('30', 'README 说明了副机 inject 的正确写法（tools/agentLoop/sessions，不是 []）',
     /inject:\s*\[[^\]]*agentLoop[^\]]*\]/.test(rootReadme)
     && /agentLoop/.test(rootReadme)
@@ -422,11 +417,11 @@ for (const [i, [file, why]] of MAINT_FILES.entries()) {
     'lib/hub/node-registry.js 的 purgeTasks（副机是任务状态的权威，不能替它删）')
 }
 
-/* ── 36~40. 小白向导（lib/setup.js + bin/dsh-remote-setup.js） ──
+/* ── 36~41. 小白向导（lib/setup.js + bin/dsh-remote-setup.js） ──
  *
  * 向导的存在意义是"小白不看细节也能配好"，所以它的关键承诺必须钉住：
  *   - README 有五分钟上手入口（否则向导等于不存在）
- *   - 生成器替用户填好 inject: []（部署失败头号坑）
+ *   - 生成器替用户填好 worker Agent inject（tools/agentLoop/sessions）
  *   - doctor 每条失败检查都带修法（只报问题不给修法等于没查）
  *   - worker 的连接错误有"人话翻译"（小白看到 ECONNREFUSED 会直接放弃）
  *   - package.json 声明了 bin 入口（否则 npm 包里找不到命令）
@@ -457,8 +452,8 @@ for (const [i, [file, why]] of MAINT_FILES.entries()) {
         && fs.existsSync(path.join(ROOT, 'bin', 'dsh-remote-setup.js'))
     })(),
     'package.json bin（规范形态：不带 ./ 前缀）+ bin/dsh-remote-setup.js')
-  check('38', '生成器替用户填好 inject: []（worker 片段必须自带）',
-    /inject:\s*\[\]/.test(setupLib),
+  check('38', '生成器替用户填好 worker Agent inject（三个服务）',
+    /inject:\s*\['tools', 'agentLoop', 'sessions'\]/.test(setupLib),
     'lib/setup.js buildWorkerYaml')
   check('39', 'doctor 检查结果带修法（chk 的 fix 字段被 renderDoctor 输出）',
     /怎么修/.test(setupLib) && /fix: ok \? '' : fix/.test(setupLib),

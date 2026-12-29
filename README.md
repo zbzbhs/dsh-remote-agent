@@ -31,11 +31,11 @@
 | | |
 |---|---|
 | **状态** | 0.11.0 —— 显式续聊、任务委派、真实自检、双向文件、桌面截图与后台管理；CI 覆盖 Windows / macOS / Linux |
-| **DSH** | 桌面版 / CLI，0.2.0-rc.2 验证 |
+| **DSH** | 0.2.0-rc.2 已真机验证；较新 Agent API 有单测，尚未新版本实机验证 |
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **测试** | 1107 项（1103 pass / 4 skip）· 135 条文档漂移断言 · eslint 严格档 |
+| **测试** | 1112 项（1108 pass / 4 skip）· 135 条文档漂移断言 · eslint 严格档 |
 
 **Web 面板**（侧栏「远程同事」）：节点列表（含 CPU/内存徽章）、派发任务、
 任务状态、结果摘要、工作区变更、成品清单、日志尾巴、**环境体检**、
@@ -80,7 +80,7 @@ preset 注册。完整步骤与兼容说明见 [profiles/README.md](profiles/REA
 |---|---|---|---|
 | **① 零终端**（Windows） | 双击 `bin/setup.cmd` → 回车 → Web 面板「副机接入」复制配对码 | 双击同一文件 → 粘配对码 → 回车自动写盘 | 见到黑窗口就慌 |
 | **② 向导**（推荐） | 终端跑向导 → 回车确认写盘 | 同左，粘配对码 | 会开终端 |
-| **③ 手动** | 参照下文配置节手写 | 手写（`inject: []` 必加） | 想完全掌控每行 |
+| **③ 手动** | 参照下文配置节手写 | 手写（worker Agent 模式需 `tools`/`agentLoop`/`sessions`） | 想完全掌控每行 |
 
 任一路线完成后：**两台重启 DSH**，对主机说一句「副机上有哪些节点在线？」——
 在线即通。出问题跑 `--doctor` 体检，每项 ✗ 都带怎么修。
@@ -97,8 +97,8 @@ node bin/dsh-remote-setup.js
    `nodeToken`、输出**副机配对码**（一行 `dshra1://…`）与两台机器的完整 YAML
    （含**防火墙放行命令**）。
 2. **副机上跑**：选「2=副机」→ **直接粘贴主机给的配对码**（或手抄地址与
-   token）→ 向导会**先探活主机端口**，然后生成副机配置。最坑的 `inject: []`
-   已替你填好（不填它副机会永远静默不上线）。副机配置里也可以只写一行
+   token）→ 向导会**先探活主机端口**，然后生成副机配置。worker Agent 所需的
+   `inject: ['tools', 'agentLoop', 'sessions']` 已替你填好（依赖不匹配时插件会静默停在 PENDING）。副机配置里也可以只写一行
    `pair: '<配对码>'`，运行时自动展开成地址与 token（显式配置优先，写
    `hubUrl:` 可临时覆盖）。
 3. 两台重启 DSH，对主机说一句「**副机上有哪些节点在线？**」—— 在线即通。
@@ -424,7 +424,10 @@ npm install -g dsh-remote-agent
 > 任务会"跑完了但什么都没干"。
 >
 > - hub 需要 `webServer`（注册路由）+ `tools` + `systemPrompt`
-> - worker 需要 `tools` + `agentLoop` + `sessions`（起 agent 会话）
+> - worker 需要 `tools` + `agentLoop` + `sessions`（in-process Agent）
+>
+> 仅使用 headless 的组合要同时设置 `preferHeadless: true` 和 `inject: []`；不要把空
+> inject 用在 in-process Agent 上，否则 Agent 会拿不到 shell/文件工具。
 >
 > 面板的「切换角色」会自动写对这一个字段，**不用自己记**。
 > （历史坑：早期文档教用户写 `inject: []`，那是错的 —— 会导致 agent 无工具。）
@@ -725,7 +728,7 @@ npm run check   # 打包自洽性 + 文档漂移 + 全部测试
 |---|---|---|
 | 打包自洽 | `npm run check:packaging` | `files`/`exports`/`bin`/`dsh.bundle.patch` 指向的路径必须存在 |
 | 文档漂移 | `npm run check:docs` | 134 条断言，锁住文档与代码的关键约定 |
-| 行为测试 | `npm test` | 1107 条（1103 pass / 4 skip） |
+| 行为测试 | `npm test` | 1112 条（1108 pass / 4 skip） |
 
 ---
 

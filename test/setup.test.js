@@ -5,7 +5,7 @@
  *   - normalizeRoots：~ 展开、相对路径落 home、去重、标出缺失目录
  *   - buildHubUrl：三种写法收敛成一个合法 ws:// 直连地址
  *   - buildHubYaml / buildWorkerYaml：生成的配置必须可直接粘贴 ——
- *     worker 片段的 `inject: []` 是部署失败头号坑，必须由生成器替用户填好
+ *     worker 片段必须注入 tools/agentLoop/sessions，避免 Agent 无法运行或缺工具
  *   - doctorChecks：小白最容易踩的每一条都要有"✗ + 怎么修"
  *   - friendlyConnectError：错误码 → 人话
  */
@@ -90,18 +90,28 @@ test('buildHubUrl：裸 IP:端口 / 带协议 / 完整地址 三种写法收敛�
 
 /* ══════════════════ YAML 生成 ══════════════════ */
 
-test('buildWorkerYaml：inject: [] 必须在片段里（部署失败头号坑由生成器填好）', () => {
+test('buildWorkerYaml：worker Agent 的 tools/agentLoop/sessions inject 必须在片段里', () => {
   const yaml = buildWorkerYaml({
     hubUrl: 'ws://192.168.1.10:19387/api/remote-agent/node',
     token: 'nt_x',
     nodeId: 'slave-pc',
     roots: ['D:\\work'],
   })
-  assert.match(yaml, /^\s*inject:\s*\[\]\s*(#.*)?$/m)
+  assert.match(yaml, /^\s*inject:\s*\['tools', 'agentLoop', 'sessions'\]\s*$/m)
   assert.match(yaml, /role: worker/)
   assert.match(yaml, /hubUrl: ws:\/\/192\.168\.1\.10:19387\/api\/remote-agent\/node/)
   assert.match(yaml, /token: nt_x/)
   assert.match(yaml, /- D:\\work/)
+})
+
+test('buildWorkerYaml：headless-only 需要显式 preferHeadless 并清空 inject', () => {
+  const yaml = buildWorkerYaml({
+    hubUrl: 'ws://192.168.1.10:19387/api/remote-agent/node',
+    token: 'nt_x',
+    preferHeadless: true,
+  })
+  assert.match(yaml, /^\s*inject:\s*\[\]\s*$/m)
+  assert.match(yaml, /^\s*preferHeadless: true\s*$/m)
 })
 
 test('buildWorkerYaml：含特殊字符的 token 走单引号转义（YAML 安全）', () => {

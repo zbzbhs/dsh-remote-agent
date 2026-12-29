@@ -33,11 +33,11 @@ explicitly pull them.
 | | |
 |---|---|
 | **Status** | 0.11.0 —— explicit continuation, task delegation, real self-check, two-way file transfer, desktop screenshots and background agent management; CI covers Windows / macOS / Linux |
-| **DSH** | Desktop / CLI, verified on 0.2.0-rc.2 |
+| **DSH** | Live-verified on 0.2.0-rc.2; newer Agent API has unit coverage, not yet live-verified |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1107 (1103 pass / 4 skip) · 135 doc-drift assertions · eslint strict |
+| **Tests** | 1112 (1108 pass / 4 skip) · 135 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
@@ -86,7 +86,7 @@ leads to the same endpoint**:
 |---|---|---|---|
 | **① Zero terminal**（Windows） | Double-click `bin/setup.cmd` → Enter → Web panel "副机接入" copies the pairing code | Double-click the same file → paste the pairing code → Enter writes config | Anyone who flinches at a black window |
 | **② Wizard**（recommended） | Run the wizard in a terminal → Enter to confirm | Same, paste the pairing code | You can open a terminal |
-| **③ Manual** | Hand-write config per the section below | Hand-write (`inject: []` is mandatory) | You want full control |
+| **③ Manual** | Hand-write config per the section below | Hand-write (`tools`, `agentLoop`, and `sessions` are required for the in-process Agent) | You want full control |
 
 After any route: **restart DSH on both machines**, then ask the hub
 "which nodes are online on the worker?" —— if it answers, you're connected.
@@ -108,8 +108,8 @@ node bin/dsh-remote-setup.js
 2. **Run on the worker**: choose "2 = worker" → **paste the pairing code the
    hub gave you** (or type the address and token by hand) → the wizard
    **probes the hub port first**, then writes the worker config. The
-   error-prone `inject: []` is filled in for you (without it the worker stays
-   silent forever and never comes online). The worker config may also be just
+   worker Agent dependencies (`tools`, `agentLoop`, `sessions`) are filled in for you;
+   a mismatched inject can leave the plugin silently pending. The worker config may also be just
    one line `pair: '<pairing code>'`, expanded to address + token at runtime
    (explicit config wins; writing `hubUrl:` overrides it temporarily).
 3. Restart DSH on both machines, ask the hub "**which nodes are online on the
@@ -312,13 +312,13 @@ irrelevant. Optional overrides:
 
 ### Worker
 
-**Same package, different config** —— the key point is that **`inject: []` is
-mandatory**:
+**Same package, different config** —— worker Agent mode overrides the hub's
+injection with its own required services:
 
 ```yaml
 - id: remote-agent
   name: dsh-remote-agent
-  inject: []                    # ← mandatory on the worker, or it never activates (see below)
+  inject: ['tools', 'agentLoop', 'sessions'] # ← required for in-process Agent mode
   config:
     role: worker
     nodeId: slave-pc
@@ -363,14 +363,15 @@ the `transportMode/hubUrl/token` lines with a single line:
 > swapped hubs, delete `hub-pin.json` and restart to re-pin).
 > See [SECURITY.md](SECURITY.md) checklist item 7.
 
-> **Why the worker needs `inject: []`**
+> **Why the worker needs a different `inject` list**
 >
-> The in-package `cordis.patch.yml` declares
-> `inject: ['webServer','tools','systemPrompt']` —— those are the services the
-> **hub** needs. The worker profile doesn't have them, so without clearing the
-> line it would sit in **PENDING** and **never activate**, and the worker would
-> never dial in. The loader overrides by id, so writing `inject: []` overrides
-> the in-package declaration.
+> The in-package `cordis.patch.yml` declares `webServer`, `tools`, and
+> `systemPrompt` for the **hub**. The worker overrides that declaration with
+> `tools`, `agentLoop`, and `sessions`: `tools` lets the Agent use its local
+> shell/file tools, while the other services provide the in-process Agent
+> lifecycle. A headless-only DSH composition that does not provide those
+> services should set `preferHeadless: true` and use `inject: []`, so the worker
+> can start and select the headless runner; do not declare services that are absent.
 
 **Connectivity paths**（both behind NAT / one side has a public IP / tunnels）
 are covered in **[profiles/README.md](profiles/README.md)** —— it has config
@@ -538,7 +539,7 @@ cordis lifecycle, why `ctx.get()` is necessary).
 |---|---|---|
 | Packaging | `npm run check:packaging` | every path referenced by `files`/`exports`/`bin`/`dsh.bundle.patch` must exist |
 | Doc drift | `npm run check:docs` | 134 assertions pinning key doc ⇄ code conventions |
-| Behavior tests | `npm test` | 1107 tests (1103 pass / 4 skip) |
+| Behavior tests | `npm test` | 1112 tests (1108 pass / 4 skip) |
 
 ---
 

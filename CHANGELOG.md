@@ -11,9 +11,15 @@
 
 ## [Unreleased]
 
+### 兼容性与配置正确性
+
+- Worker 向导与模板统一生成 `inject: ['tools', 'agentLoop', 'sessions']`，修复默认 `inject: []` 让 in-process Agent 没有 shell/文件工具的问题；中英文 README、排障手册、示例及文档漂移守卫同步修正。
+- `InProcessRunner` 同时识别旧版 `agentLoop.createAgent/resume` 与新版 `ctx.agents.create/resume`，保留独立任务会话和显式续聊语义；新版服务组合增加回归测试。DSH 0.2.0-rc.2 仍是当前最后一次真机验证，新 API 的跨版本真机验证尚待完成。
+- headless-only 配置显式使用空 `inject`，并设置 `preferHeadless: true`；不再把空 inject 当作通用 worker 配置。
+
 ### 文档准确性
 
-- 修正中英文 README 中过时的“副机 agent 后端不工作”结论；该链路已于 2026-10-16 在两台 DSH 真机上完成端到端验证。同步测试计数为 1107 项（1103 通过、4 跳过）。
+- 修正中英文 README 中过时的“副机 agent 后端不工作”结论；该链路已于 2026-10-16 在两台 DSH 真机上完成端到端验证。同步测试计数为 1112 项（1108 通过、4 跳过）。
 - 移除与已声明 schemastery 依赖矛盾的“零依赖”徽章/关键词；CI 升级到仓库已采用的 SHA 固定 actions v6，消除 Node 20 运行时弃用告警。 同时将英文 README 纳入 npm 发布包，修复包页面英文文档入口可能失效的问题。
 
 ## [0.11.0] - 2026-12-29

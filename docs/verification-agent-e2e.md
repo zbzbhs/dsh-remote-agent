@@ -53,7 +53,7 @@ node bin/dsh-remote-setup.js --role worker \
 ```yaml
 - id: remote-agent
   name: dsh-remote-agent
-  inject: []                    # ← 副机必须清空，否则永远 PENDING（生成器已替你填好）
+  inject: ['tools', 'agentLoop', 'sessions'] # ← worker Agent 模式依赖
   config:
     role: worker
     nodeId: wizard-test
@@ -63,9 +63,9 @@ node bin/dsh-remote-setup.js --role worker \
       - D:\work
 ```
 
-✅ 向导正确生成了 `inject: []` —— 这是副机侧的关键约束（worker 拿不到
-`webServer`/`systemPrompt`，声明了会卡在 PENDING）。`id: remote-agent` 也与包内
-`cordis.patch.yml` 同 id，不会造成 double-mount。
+⚠ 早期记录把 `inject: []` 误写成正确值；这会让 in-process Agent 缺少 `tools`。
+当前正确配置是 `tools`/`agentLoop`/`sessions`，只在 headless-only 组合中才用空 inject。
+`id: remote-agent` 与包内 `cordis.patch.yml` 同 id，不会造成 double-mount。
 
 **hub 侧体检**（`--doctor`）在真实配置上跑出了三条可操作结论：
 

@@ -233,7 +233,7 @@ function startRelay(t) {
  * @param {'relay'|'direct'} o.mode
  * @param {object} [o.relay] relay 句柄（relay 模式必填）
  */
-async function setup(t, { root, mode, relay, resourceIntervalMs, nodeToken = '' }) {
+async function setup(t, { root, mode, relay, resourceIntervalMs, nodeToken = '', services = {} }) {
   const wsRoot = path.join(root, 'ws')
   fs.mkdirSync(wsRoot, { recursive: true })
 
@@ -260,8 +260,8 @@ async function setup(t, { root, mode, relay, resourceIntervalMs, nodeToken = '' 
       const d = fn()
       return d
     },
-    get() {
-      return undefined
+    get(name) {
+      return services[name]
     },
   }
   const workerConfig = {
@@ -1309,4 +1309,73 @@ test('hub⇄worker e2e：模型自述贯通 + headless 指定模型派发前拦�
   // exec 模式不受影响（model 仅 agent 生效）
   const dryExec = await env.tool('remote_task')({ goal: 'echo hi', mode: 'exec', workspace: env.wsRoot, approval: 'auto', model: { model: 'gpt-4o' }, dryRun: true })
   assert.equal(dryExec.mode, 'exec')
+})
+
+test('Agent continuation: native restore, explicit routing, approval and per-turn output', async (t) => {
+  const sessions = new Map()
+  const opened = []
+  function open(id, cwd) {
+    if (cwd) sessions.set(id, { cwd, events: [] })
+    const saved = sessions.get(id)
+    if (!saved) throw new Error('missing session')
+    opened.push(id)
+    const session = {
+      header: { cwd: saved.cwd }, firstLiveSeq: saved.events.length,
+      ownEvents: () => saved.events.slice(),
+    }
+    const agent = {
+      id, session,
+      followup(message) {
+        saved.events.push({ type: 'user/message', data: message }, { type: 'tool/call', data: { name: 'read' } },
+          { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: `reply-${opened.length}` }] } } })
+      },
+      async whenIdle() {},
+    }
+    return { agent, async dispose() {} }
+  }
+  const services = { sessions, sessionPersistence: {}, agentLoop: {
+    createAgent: (_, o) => open(o.sessionId, o.meta.cwd),
+    resume: (_, o) => open(o.resumeSessionId),
+  } }
+  const { hub, tool, wsRoot } = await setup(t, { root: tmpRoot(t), mode: 'direct', services })
+  const dispatch = tool('remote_task')
+  const status = tool('remote_status')
+  const workspace = path.join(wsRoot, 'project')
+  const first = await dispatch({ goal: 'first', workspace })
+  const source = hub.registry.getTask(first.taskId)
+  await waitFor(() => source.canContinue, { timeoutMs: 3000, label: 'first checkpoint' })
+  const args = { goal: 'continue', continueFrom: first.taskId }
+  const preview = await dispatch({ ...args, dryRun: true })
+  assert.equal(preview.workspace, workspace)
+  assert.equal(preview.continueFrom, first.taskId)
+  await assert.rejects(dispatch({ ...args, mode: 'exec' }))
+  await assert.rejects(dispatch({ ...args, repo: 'other' }))
+  await assert.rejects(dispatch({ ...args, workspace: wsRoot }))
+  const next = await dispatch({ ...args, approval: 'manual' })
+  assert.equal(next.status, 'pending_approval')
+  await assert.rejects(dispatch(args), { code: 'resume-conflict' })
+  assert.equal(opened.length, 1)
+  assert.ok(hub.registry.approveTask(next.taskId))
+  const child = hub.registry.getTask(next.taskId)
+  await waitFor(() => child.canContinue, { timeoutMs: 3000, label: 'child checkpoint' })
+  assert.equal(opened[0], opened[1])
+  assert.equal(child.summary.text, 'reply-2')
+  assert.equal(source.summary.text, 'reply-1')
+  const view = await status({ taskId: next.taskId })
+  assert.equal(view.continueFrom, first.taskId)
+  assert.equal(view.canContinue, true)
+  assert.ok(!JSON.stringify(view).includes(opened[0]))
+  await assert.rejects(dispatch(args), { code: 'resume-unavailable' })
+  const fresh = await dispatch({ goal: 'fresh', workspace })
+  await waitFor(() => hub.registry.getTask(fresh.taskId).canContinue)
+  assert.notEqual(opened[0], opened[2])
+  sessions.delete(opened[0])
+  const missing = await dispatch({ ...args, continueFrom: next.taskId })
+  await waitFor(() => hub.registry.getTask(missing.taskId).status === 'failed')
+  assert.equal(opened.length, 3, 'no implicit fresh session after failed resume')
+  await assert.rejects(dispatch({ ...args, continueFrom: next.taskId }))
+  const pending = await dispatch({ ...args, continueFrom: fresh.taskId, approval: 'manual' })
+  hub.registry.getNode(fresh.node).hello.caps = [] // simulate a worker downgrade before approval
+  assert.throws(() => hub.registry.approveTask(pending.taskId), { code: 'resume-unavailable' })
+  assert.equal(hub.registry.getTask(pending.taskId).error.code, 'resume-unavailable')
 })

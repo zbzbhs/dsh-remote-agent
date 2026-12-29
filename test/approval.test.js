@@ -75,6 +75,9 @@ const EXEC_SPEC = (taskId) => validateTaskStart({
 }).spec
 
 test('awaitAccepted：确认超时使用稳定的 task-accept-timeout 错误码', async (t) => {
+  // Production unrefs the ack timer; this isolated test has no live socket.
+  const keepAlive = setTimeout(() => {}, 2000)
+  t.after(() => clearTimeout(keepAlive))
   const { registry } = setup(t, { ackTimeoutMs: 5 })
   const spec = validateTaskStart({ taskId: 't-ack-timeout', goal: 'work', mode: 'agent', approval: 'auto' }).spec
   registry.createTask({ nodeId: 'n1', spec })
@@ -289,4 +292,26 @@ test('UI 路由：reject 幂等成功 / 非 pending 409 / approve 节点掉线 5
   const r = await call('approve', 'POST', { taskId: 't2' })
   assert.equal(r.status, 502)
   assert.equal(r.json.error, 'node-unreachable')
+})
+
+test('UI continuation: reconnect restores source and pins dispatch to the original worker', async (t) => {
+  const { registry, frames, call } = setupUi(t)
+  registry.nodes.get('n1').hello.caps = ['agent-resume']
+  registry.nodes.set('n2', { ...registry.nodes.get('n1'), nodeId: 'n2', tasks: new Map() })
+  const source = { mode: 'agent', taskId: 'parent', continueFrom: 'root', status: 'completed', workspace: '/project', canContinue: true }
+  registry.applySync('n1', { tasks: [source] })
+  registry.applySync('n2', { tasks: [{ ...source, workspace: '/wrong' }] })
+  const parent = registry.getTask('parent')
+  assert.equal(registry.taskView(parent).continueFrom, 'root')
+  assert.equal(parent.workspace, '/project')
+  const body = { goal: 'next', continueFrom: 'parent' }
+  assert.equal((await call('dispatch', 'POST', { ...body, node: 'n2' })).status, 409)
+  assert.equal((await call('dispatch', 'POST', { ...body, mode: 'exec' })).status, 400)
+  assert.equal((await call('dispatch', 'POST', { ...body, continueFrom: 'missing' })).status, 404)
+  const r = await call('dispatch', 'POST', body)
+  assert.equal(r.status, 200)
+  assert.equal(frames.length, 1)
+  assert.equal(frames[0].nodeId, 'n1')
+  assert.equal(frames[0].data.workspace, source.workspace)
+  assert.equal(frames[0].data.continueFrom, source.taskId)
 })

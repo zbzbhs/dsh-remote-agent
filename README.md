@@ -30,7 +30,7 @@
 
 | | |
 |---|---|
-| **状态** | 0.10.1 —— 任务委派、真实自检、双向文件、桌面截图与后台管理；CI 覆盖 Windows / macOS / Linux |
+| **状态** | 0.11.0 —— 显式续聊、任务委派、真实自检、双向文件、桌面截图与后台管理；CI 覆盖 Windows / macOS / Linux |
 | **DSH** | 桌面版 / CLI，0.2.0-rc.2 验证 |
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |
@@ -283,13 +283,26 @@ node bin/dsh-remote-setup.js --doctor 你的配置.yml
 `remote_screenshot` 在 Windows 副机捕获完整虚拟桌面，返回 PNG 元数据、保存路径与 SHA256；
 图片分块经既有 E2E 通道传输，临时截图有大小、数量和 TTL 上限。非 Windows 节点会明确报告不支持。
 
+### 新任务与显式续聊
+
+`remote_task` 默认创建独立会话，即使节点和目录相同也不带入上一轮对话。只有想接着做时，才在面板选择「续聊」或传 `continueFrom`：
+
+```js
+remote_task({ goal: '检查导入流程，列出三个最可能出错的地方' })
+// 等 remote_status 返回 completed 且 canContinue: true 后，用实际的上一轮 taskId：
+remote_task({ continueFrom: 't-abc123', goal: '只修复第二处，补一条回归测试', approval: 'manual' })
+```
+
+- 沿用原副机、原工作区和 DSH 会话。每轮有新 `taskId`、结果和产物清单；`remote_status` 显示来源。**工作区文件不是快照**，同名文件可能被后续任务修改，需要保留的成品请先拉取。
+- 主副机都要升级。仅支持启用了持久化与原生 `resume` 的 in-process Agent。`exec`、headless、旧任务和过期记录不可续聊。只传任务 ID，不传 DSH 会话 ID。
+- 每轮只能被副机接受一次续聊。下一轮请用最新成功任务的 ID；副机接收后若取消、失败、中断，或历史已改变，请新建任务。不会自动重跑、分叉或退回新会话。回执不明时先用返回的 `taskId` 查状态。
+
 ### 工具速查（共 24 个）
 
 | 类别 | 工具 |
 |---|---|
 | **节点** | `remote_nodes`（列表 + 负载 + 队列 + 模型清单）|
 | **任务** | `remote_task`（派发，支持 fresh gate）· `remote_status`（查进度）· `remote_cancel` / `remote_interrupt`（取消）|
-
 | **后台管理** | `remote_agents`（list / status / wait）· `remote_selfcheck`（真实环境自检）|
 | **审批** | `remote_task` 的 `approval: 'manual'` 会挂起 → 面板或工具批准/拒绝 |
 | **结果** | `remote_handoff`（结果卡）· `remote_manifest`（产物清单）· `remote_pull`（拉成品）· `remote_purge`（清理）|
@@ -480,6 +493,7 @@ ack 自动按明文兼容旧中继继续），安全边界与已知局限见
 
 | 参数 | 说明 |
 |---|---|
+| `continueFrom` | 可选。上一轮可续聊的 `taskId`，不能与 `repo` 或 `exec` 同用；省略则新建会话 |
 | `goal` | 任务目标。`mode=agent` 时是给副机 agent 的任务书；`mode=exec` 时是要执行的命令 |
 | `node` | 目标节点 id。省略时自动选：多节点按在跑任务数/CPU/内存自动路由（agent 模式只选支持 agent 的节点） |
 | `repo` | 按仓库路由：传仓库名 / 远端 url 片段 / 本机路径片段，任务派给持有该仓库的节点（多个时按负载自动选）。省略 `workspace` 时自动用仓库在本机的路径。副机接入后自动上报 roots 下的 git 仓库（凭证打码，每 10 分钟刷新） |

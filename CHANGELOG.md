@@ -11,6 +11,15 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
+### 显式 Agent 续聊
+
+- `remote_task` 默认开新会话，支持通过 `continueFrom` 或面板显式恢复上一轮。仅限支持持久化的 in-process 节点；每轮产生独立的任务 ID、摘要和产物清单。
+- 副机检查原节点、工作区、消息标识和历史长度。每个已完成的会话轮次只能接续一次，重启、取消和恢复失败不会触发隐式重跑。状态视图可查看续聊来源和可用性。
+- 修复节点禁用 Agent 模式后仍能通过显式指定节点派发 Agent 的问题。防止不同节点用同一任务 ID 覆盖任务状态。
+- 新增 `agentToolScope: preset`，可只在指定预设中启用远程工具；默认仍为 `global`（#8）。
+
 ### 可靠性
 
 - 派单确认超时改用稳定的 `task-accept-timeout` 错误码识别；即使错误文案变化，也会保留可查询的 taskId 并如实标记结果不确定，同时不吞掉取消或其他异常。
@@ -28,6 +37,8 @@
 - 同步 `pnpm-lock.yaml` 与 `package.json` 中的开发依赖，恢复 `pnpm install --frozen-lockfile`。
 - README 与贡献指南明确说明 DSH 提供 `@deepseek-ai/schemastery`，不再声称项目完全没有外部 npm 依赖。
 - 修复远程写入、建目录、移动和删除未对 realpath 后目标再次检查 denyPaths 的问题；通过 roots 内指向受保护目录的符号链接别名可绕过 deny 规则。
+- 测试使用规范化临时目录，兼容 Windows 短路径和 macOS 目录别名；修复 Node 22 回执超时用例可能提前退出。
+
 ## [0.10.1] - 2026-11-02
 
 ### 🔴 修复：0.10.0 装进 profile 后整个插件不激活

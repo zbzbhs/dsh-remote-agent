@@ -766,3 +766,45 @@ test('#26-3 queueStats：排队/并发/最久等待与 starved 判定', () => {
   s = engine.queueStats(now - 90 * 1000)
   assert.equal(s.starved, false, '阈值边缘（< 2 分钟）不判饿')
 })
+
+test('continuation: worker owns the binding, one successor across restart and cancellation', async (t) => {
+  const { engine, workspace, runner, store, stateDir, frames } = makeEngine(t, { root: tmpRoot(t) })
+  const spec = (taskId, extra = {}) => validateTaskStart({ taskId, goal: 'test', ...extra }).spec
+  for (const continueFrom of ['', null, 'a/b', 'new', 7]) assert.equal(spec('new', { continueFrom }), undefined)
+  assert.equal(spec('new', { sessionId: 'untrusted' }), undefined)
+  const follow = { continueFrom: 'first' }
+  const checkpoint = { sessionId: 'session-remote-12345678-1234-1234-1234-123456789abc', length: 12, messageId: 'm' }
+  assert.ok(engine.accept(spec('unknown', follow)).rejected)
+  store.create(spec('first', { constraints: { denyPaths: ['secret'] } }), { nodeId: engine.nodeId, workspace })
+  store.update('first', { status: 'completed', checkpoint, sessionId: checkpoint.sessionId, exit: { runner: 'in-process' } })
+  assert.ok(engine.accept(spec('headless', follow)).rejected)
+  engine.agentMode = false
+  assert.ok(engine.accept(spec('disabled')).rejected)
+  engine.agentMode = true
+  runner.supportsResume = true
+  runner.kind = 'in-process'
+  const other = path.join(workspace, 'other')
+  assert.ok(engine.accept(spec('elsewhere', { ...follow, workspace: other })).rejected)
+  assert.equal(fs.existsSync(other), false)
+  for (const patch of [{ nodeId: 'other' }, { status: 'running' }, { status: 'failed' }, { mode: 'exec' }, { checkpoint: null }]) {
+    const prev = { ...store.get('first') }
+    store.update('first', patch)
+    assert.ok(engine.accept(spec('bad', follow)).rejected)
+    store.update('first', prev)
+  }
+  engine.maxConcurrent = 0
+  assert.ok(engine.accept(spec('second', follow)).accepted)
+  assert.ok(engine.accept(spec('second', follow)).duplicate)
+  assert.ok(engine.accept(spec('race', follow)).rejected)
+  assert.deepEqual(store.get('second').constraints.denyPaths, ['secret'])
+  engine.store = new TaskStore(stateDir)
+  assert.equal(engine.store.get('first').continuedBy, 'second')
+  assert.equal(engine.store.view(engine.store.get('second')).continueFrom, 'first')
+  assert.ok(engine.accept(spec('restart', follow)).rejected)
+  await engine.cancel('second')
+  assert.equal(engine.store.get('second').status, 'aborted')
+  assert.ok(engine.accept(spec('retry', follow)).rejected)
+  assert.ok(engine.accept(spec('third', { continueFrom: 'second' })).rejected)
+  engine.syncAll()
+  assert.ok(!JSON.stringify(frames.at(-1)).includes(checkpoint.sessionId))
+})

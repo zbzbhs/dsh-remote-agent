@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto'
 import { createFileTransferService } from '../lib/node/file-transfer-service.js'
 
 function fixture(t, overrides = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-file-transfer-'))
+  // Match the service's canonical paths (Windows 8.3 aliases and macOS /var).
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-file-transfer-')))
   t.after(() => {
     fs.rmSync(root, { recursive: true, force: true })
   })

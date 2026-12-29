@@ -32,7 +32,7 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.10.1 —— task delegation, real self-check, two-way file transfer, desktop screenshots and background agent management; CI covers Windows / macOS / Linux |
+| **Status** | 0.11.0 —— explicit continuation, task delegation, real self-check, two-way file transfer, desktop screenshots and background agent management; CI covers Windows / macOS / Linux |
 | **DSH** | Desktop / CLI, verified on 0.2.0-rc.2 |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
@@ -229,6 +229,16 @@ hub maps it with `net use X: \\worker\dsh-work-...` and you can open it in local
 | **Credentials never leave the worker** | The protocol carries no model keys; the worker runs its own loop with its own model config |
 | **Zero npm dependencies** | `node:` built-ins only, no build step, `lib/` is the artifact |
 
+### Fresh tasks and explicit continuation
+
+`remote_task` starts a fresh conversation by default. To resume, select the previous task in the panel or, after `remote_status` reports `completed` and `canContinue: true`, use its task ID:
+
+```js
+remote_task({ continueFrom: 't-abc123', goal: 'Fix the second issue and add a regression test', approval: 'manual' })
+```
+
+Both ends must be upgraded. Only persisted in-process Agent sessions with native DSH resume support qualify. The worker and workspace stay fixed. Each turn has a new task ID, result and artifact manifest. Files are **not** snapshots: pull important outputs before overwriting them. Use the latest successful task, never a DSH session ID. Once the worker accepts a continuation, its parent cannot be reused, even if the child fails or is cancelled. If the acknowledgement is uncertain, check the returned task ID first. No silent fallback, retries or forks. Old tasks, expired records, headless and exec are ineligible.
+
 ### Tool reference (24 tools)
 
 | Category | Tools |
@@ -415,6 +425,7 @@ changes, change diffs, final artifacts, log tail.
 
 | Parameter | Meaning |
 |---|---|
+| `continueFrom` | Optional previous eligible `taskId`. Omit for a fresh session. Cannot be combined with `repo` or `exec`. |
 | `goal` | Task brief. In `mode=agent` this is the task statement for the worker's agent; in `mode=exec` it is the command to run |
 | `node` | Target node id. When omitted, auto-routed: with multiple nodes the least-loaded one wins (running tasks → CPU → memory; agent mode only considers agent-capable nodes) |
 | `repo` | Route by repository: pass a repo name, remote-URL fragment, or local path fragment — the task goes to a node that holds that repo (load-aware when several do). When `workspace` is omitted, the repo's local path is used automatically. Workers scan git repos under their `roots` after connecting (zero subprocess, credentials stripped locally, refreshed every 10 minutes) |

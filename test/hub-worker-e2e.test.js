@@ -849,13 +849,11 @@ test('hub⇄worker e2e：remote_cancel 打断长任务并进入终态', async (t
   try {
     await env.hub.registry.awaitTerminal(accept.taskId, { timeoutMs: 40000 })
   } catch (err) {
-    // ── 诊断转储（macos runner 首跑必挂、同机重跑秒过，2026-10-16 起 4/4）──
-    // 超时只有两种可能：kill 没杀掉（孤儿 sleep 持有 stdio → close 拖到 60s）
-    // 或 cancel 帧根本没到 worker。把两边现场都拍下来再抛。
+    // Preserve the task view and process groups if cancellation stops settling.
     let psDump = '(windows 无 ps)'
     if (!IS_WIN) {
       try {
-        psDump = execSync("ps -ef | grep -E 'sleep|sh -c' | grep -v grep || echo '(无相关进程)'", { encoding: 'utf8' })
+        psDump = execSync("ps -axo pid,ppid,pgid,stat,command | grep -E 'sleep|sh -c' | grep -v grep || echo '(无相关进程)'", { encoding: 'utf8' })
       } catch (e) {
         psDump = `ps 失败: ${e.message}`
       }

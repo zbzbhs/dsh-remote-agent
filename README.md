@@ -31,7 +31,7 @@
 
 | | |
 |---|---|
-| **状态** | 0.12.0 —— 角色即时切换、聊天内远程命令、任务进度与可选对话片段、dsh-go 手机入口；CI 覆盖 Windows / macOS / Linux |
+| **状态** | 0.12.1 —— 角色即时切换、聊天内远程命令、任务进度与可选对话片段、dsh-go 手机入口；CI 覆盖 Windows / macOS / Linux |
 | **DSH** | 0.2.0-rc.2 已真机验证；较新 Agent API 有单测，尚未新版本实机验证 |
 | **平台** | Windows（全量验证）· Linux / macOS（CI 覆盖）|
 | **依赖** | DSH 提供 `@deepseek-ai/schemastery`；其余运行时代码只用 `node:` 内置模块 |

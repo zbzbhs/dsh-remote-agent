@@ -33,7 +33,7 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.12.0 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
+| **Status** | 0.12.1 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
 | **DSH** | Live-verified on 0.2.0-rc.2; newer Agent API has unit coverage, not yet live-verified |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |

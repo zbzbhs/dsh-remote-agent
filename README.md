@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/zbzbhs/dsh-remote-agent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-remote-agent)](https://www.npmjs.com/package/dsh-remote-agent)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522.19%20%7C%7C%20%3E%3D24-green)
 ![runtime dependencies](https://img.shields.io/badge/runtime%20deps-1%20schemastery-blue)
 

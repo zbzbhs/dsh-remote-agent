@@ -17,6 +17,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: 'macOS runner pool for this manual run'
+        type: choice
+        required: true
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26-intel
 
 # 同一分支的新推送取消旧的运行，省额度。
 concurrency:
@@ -25,8 +34,8 @@ concurrency:
 
 jobs:
   check:
-    name: check (${{ matrix.os }} / node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+    name: check (${{ matrix.os == 'macos-latest' && inputs.macos_runner || matrix.os }} / node ${{ matrix.node }})
+    runs-on: ${{ matrix.os == 'macos-latest' && inputs.macos_runner || matrix.os }}
     strategy:
       fail-fast: false
       matrix:

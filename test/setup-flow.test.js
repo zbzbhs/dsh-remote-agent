@@ -278,11 +278,24 @@ test('SetupView 会解析配对码（粘贴即填）', () => {
   assert.match(seg, /n\.hubUrl = d\.hubUrl/, '解析结果应填进 hubUrl')
 })
 
-test('SetupView 的结果页提示"重启生效"', () => {
+test('setup 即时切换把本次提交的完整配置传给角色挂载', () => {
+  const code = stripComments(indexSrc)
+  const start = code.indexOf('async function reconfigureRole(')
+  assert.ok(start >= 0, '应存在运行时角色切换处理器')
+  const end = code.indexOf('handles.setup = registerSetupRoutes(', start)
+  const handler = code.slice(start, end)
+  assert.match(handler, /nextConfig,\s*previousRole/, '挂载必须收到本次表单构造的新配置')
+  assert.doesNotMatch(handler, /nextConfig:\s*runtimeConfig\s*,/, '不能把旧运行时配置当作新配置')
+  assert.match(handler, /applyWorkerBranch\(roleContext\(ctx\), targetConfig, log\)/, '动态副机分支需用可选服务回退访问宿主依赖')
+})
+
+test('SetupView 诚实显示即时切换或重启要求', () => {
   const code = stripComments(client)
   const i = code.indexOf('function SetupView(')
   const seg = code.slice(i, i + 20000)
-  assert.match(seg, /重启 DSH/, '结果页必须提示重启 —— 配置改动不会热生效')
+  assert.match(seg, /result\.restartRequired === false/, '结果页应根据运行时结果区分即时切换')
+  assert.match(seg, /重启 DSH/, '服务缺失或配置未热应用时应提示重启')
+  assert.match(seg, /角色已即时切换/, '即时切换成功时给出明确反馈')
 })
 
 test('提示（note/conflict）必须渲染在按钮**上方**', () => {
@@ -356,6 +369,19 @@ test('setup state 如实报告 configured（面板据此区分引导/切换）',
   for (const k of ['nodeId', 'transportMode', 'hubUrl', 'relayUrl', 'roots']) {
     assert.match(seg, new RegExp(`${k}:`), `current 应回显 ${k}`)
   }
+})
+
+
+test('顶部导航会展开目标分区并滚动，不会在再次点击时将它收起', () => {
+  const code = stripComments(client)
+  const start = code.indexOf('function navigateTo(section)')
+  assert.ok(start >= 0, '应存在顶部导航处理器')
+  const end = code.indexOf('function dispatch()', start)
+  const handler = code.slice(start, end)
+  assert.match(handler, /if \(!showCfg\) setShowCfg\(true\)/, '设置按钮只负责展开设置区')
+  assert.match(handler, /if \(!showPair\) setShowPair\(true\)/, '副机接入按钮只负责展开接入区')
+  assert.match(handler, /requestAnimationFrame\(function \(\) \{ window\.requestAnimationFrame\(scroll\) \}\)/, '等待两次渲染帧后再滚动到展开后的目标')
+  assert.match(handler, /scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\)/, '导航需要把目标区滚入视口')
 })
 
 test('client：设置区有「切换角色」按钮', () => {

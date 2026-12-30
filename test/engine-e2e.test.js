@@ -91,14 +91,14 @@ function fakeRunner() {
  * @param {string} o.root 临时根
  * @param {object} [o.limits] 覆盖 maxConcurrent 等
  */
-function makeEngine(t, { root, maxConcurrent = 2 } = {}) {
+function makeEngine(t, { root, maxConcurrent = 2, runner: suppliedRunner } = {}) {
   const stateDir = path.join(root, 'state')
   const workspace = path.join(root, 'ws')
   fs.mkdirSync(workspace, { recursive: true })
 
   const store = new TaskStore(stateDir)
   const artifacts = new ArtifactService({ nodeId: 'test-node', caseInsensitive: true })
-  const runner = fakeRunner()
+  const runner = suppliedRunner ?? fakeRunner()
   const frames = []
   const send = (type, data) => {
     frames.push({ type, data, at: Date.now() })
@@ -149,6 +149,61 @@ function dispatchExec(engine, { goal, taskId, workspace, timeoutMs, outputs, art
   assert.equal(v.ok, true, JSON.stringify(v))
   return engine.accept(v.spec)
 }
+
+test('conversation capture is opt-in, bounded, and excludes tool contents', async (t) => {
+  const root = tmpRoot(t)
+  const makeAgentRunner = (events) => ({
+    kind: 'fake-agent',
+    async run({ onEvent }) {
+      for (const event of events) onEvent(event)
+      return { ok: true, exitCode: 0, final: 'done', stderr: '', toolCalls: [], durationMs: 1, sessionId: 'session-test' }
+    },
+    async cancel() { return true },
+    killAll() {},
+    async disposeAll() {},
+  })
+  const events = [
+    { kind: 'assistant', text: 'opt-in-conversation-sentinel' },
+    { kind: 'tool', name: 'read_file', input: 'secret-input-sentinel', output: 'secret-output-sentinel' },
+    { kind: 'error', message: 'secret-error-sentinel' },
+  ]
+  const first = makeEngine(t, { root, runner: makeAgentRunner(events) })
+  const defaultSpec = validateTaskStart({
+    taskId: 't-conversation-off', goal: 'inspect safely', mode: 'agent', workspace: first.workspace,
+  }).spec
+  assert.equal(defaultSpec.captureConversation, false)
+  first.engine.accept(defaultSpec)
+  await waitFrame(first.frames, 'task/end', (data) => data.taskId === defaultSpec.taskId)
+  const privateTail = first.store.view(first.store.get(defaultSpec.taskId)).progressTail
+  assert.equal(JSON.stringify(privateTail).includes('opt-in-conversation-sentinel'), false)
+  assert.equal(JSON.stringify(privateTail).includes('secret-input-sentinel'), false)
+  assert.equal(JSON.stringify(privateTail).includes('secret-output-sentinel'), false)
+  assert.equal(JSON.stringify(privateTail).includes('secret-error-sentinel'), false)
+  assert.ok(privateTail.some((item) => item.phase === 'tool' && item.detail === 'read_file'))
+
+  const longText = 'assistant-'.repeat(100)
+  const manyEvents = Array.from({ length: 30 }, (_, index) => [
+    { kind: 'assistant', text: `${index}:${longText}` },
+    { kind: 'tool', name: 'read_file', input: 'secret-tool-input', output: 'secret-tool-output' },
+  ]).flat()
+  const second = makeEngine(t, { root, runner: makeAgentRunner(manyEvents) })
+  const optInSpec = validateTaskStart({
+    taskId: 't-conversation-on', goal: 'inspect with history snippets', mode: 'agent',
+    captureConversation: true, workspace: second.workspace,
+  }).spec
+  assert.equal(optInSpec.captureConversation, true)
+  second.engine.accept(optInSpec)
+  await waitFrame(second.frames, 'task/end', (data) => data.taskId === optInSpec.taskId)
+  const view = second.store.view(second.store.get(optInSpec.taskId))
+  assert.equal(view.captureConversation, true)
+  assert.equal(view.progressTail.length, 20)
+  const replies = view.progressTail.filter((item) => item.phase === 'assistant')
+  assert.ok(replies.length > 0)
+  assert.ok(replies.every((item) => item.detail.length <= 500))
+  const serialized = JSON.stringify(view.progressTail)
+  assert.equal(serialized.includes('secret-tool-input'), false)
+  assert.equal(serialized.includes('secret-tool-output'), false)
+})
 
 /* ─────────────────────── exec 任务全链路 ─────────────────────── */
 

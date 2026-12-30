@@ -33,19 +33,21 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.11.0 —— explicit continuation, task delegation, real self-check, two-way file transfer, desktop screenshots and background agent management; CI covers Windows / macOS / Linux |
+| **Status** | 0.12.0 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
 | **DSH** | Live-verified on 0.2.0-rc.2; newer Agent API has unit coverage, not yet live-verified |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1124 (1120 pass / 4 skip) · 137 doc-drift assertions · eslint strict |
+| **Tests** | 1141 (1137 pass / 4 skip) · 137 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,
 change diffs (unified diffs of text-file edits), final artifacts, log tail,
 **environment health-check**, **workspace sharing (SMB)**, model dropdown.
 
-**dsh-go mobile**: the DSH host running this plugin also needs a compatible dsh-go native bridge, and the phone app must be able to reach its HTTP panel channel. The panel is read-only: it shows host-wide nodes, task states, approval counts and whether an Agent task is a new session or an explicit continuation. It does not dispatch, approve, cancel, or write files from the phone. It lists at most 12 nodes and 20 tasks and reports the total counts. Without the bridge, the desktop plugin is unaffected and tool lookups can still render native result cards; live panels over Relay depend on the host transport. The desktop Web panel also gains narrow-layout wrapping, larger touch targets, search, and status filters. **Automated bridge checks pass; a physical dsh-go device has not yet been verified.**
+**dsh-go mobile**: the DSH host running this plugin also needs a compatible dsh-go native bridge, and the phone app must be able to reach its HTTP panel channel. The panel is read-only: it shows host-wide nodes, task states, approval counts, recent progress, and whether an Agent task is a new session or an explicit continuation. Bounded worker Agent/tool snippets appear only when `captureConversation` was explicitly enabled at dispatch. It does not dispatch, approve, cancel, or write files from the phone. It lists at most 12 nodes and 20 tasks and reports the total counts. Without the bridge, the desktop plugin is unaffected and tool lookups can still render native result cards; live panels over Relay depend on the host transport. The desktop Web panel also gains narrow-layout wrapping, larger touch targets, search, and status filters. **Automated bridge checks pass; a physical dsh-go device has not yet been verified.**
+
+**Configuration and role switching**: role settings saved by the setup flow live in the plugin-owned `instance.json`, so they survive DSH restarts and patch rewrites. When host services are available and no task is active, the plugin attempts to unload the old role and mount the new one immediately. Active work or worker storage initialization failures block the live switch and report that a restart is needed. Automated transition and rollback tests pass, but this release has not been live-verified against an updated DSH host. When the host exposes `workspaceRegistry`, the plugin registers a dedicated “Remote agents” workspace under its state directory for selection in DSH. It does not automatically switch the current session to it.
 
 > **Works out of the box**: restart DSH after install and the bundled patch
 > defaults `role: auto` (no `hubUrl` ⇒ hub), which takes effect automatically.
@@ -230,7 +232,20 @@ hub maps it with `net use X: \\worker\dsh-work-...` and you can open it in local
 | **End-to-end encryption** | In relay mode, business frames use X25519 + AES-256-GCM; the relay only sees routing envelopes |
 | **Hub authentication** | Workers verify the hub: persistent ed25519 identity + fingerprint carried in the pairing code, TOFU-pinned on first connect |
 | **Credentials never leave the worker** | The protocol carries no model keys; the worker runs its own loop with its own model config |
-| **Zero npm dependencies** | `node:` built-ins only, no build step, `lib/` is the artifact |
+| **No build step** | `lib/` is shipped as-is; runtime code besides DSH-provided schemastery uses `node:` built-ins |
+
+### Dispatch from DSH chat
+
+When the host provides its command service, use the plugin directly in chat without opening the Web panel first:
+
+- `/remote-task <goal>` starts a fresh remote Agent task.
+- `/remote-status <taskId>` shows status, recent progress and the summary.
+- `/remote-cancel <taskId>` requests cancellation.
+- `/remote-nodes` lists node connectivity.
+
+These commands call the existing `remote_*` tools and keep their session gate, routing and approval behavior. Tools and the Web panel remain available if the host has no command service.
+
+Intermediate Agent replies and tool activity are not added to progress by default. The normal task handoff still returns as before and may include the final answer. To review bounded intermediate snippets, enable “Capture intermediate conversation snippets” in the dispatch form or pass `captureConversation: true` to `remote_task`. At most 20 Agent-reply and tool-name entries are retained, without tool inputs, outputs or a full DSH conversation. A worker using the headless Agent may not provide live snippets.
 
 ### Fresh tasks and explicit continuation
 

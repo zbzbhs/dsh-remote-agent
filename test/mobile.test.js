@@ -32,12 +32,39 @@ test('mobileSnapshot：只读、截断、待审批置顶，并且绝不泄漏任
   assert.ok(!payload.includes('private token'))
 })
 
+test('mobileSnapshot：显示有界任务进度，仅在派单显式开启时显示对话片段', () => {
+  const registry = {
+    list: () => [{ nodeId: 'desk', online: true }],
+    listTasks: () => [
+      { taskId: 'private-task', nodeId: 'desk', status: 'running', progressTail: [
+        { phase: 'tool', detail: 'hidden-tool-name' },
+        { phase: 'testing', detail: '正在跑回归测试' },
+        { phase: 'assistant', detail: 'private answer from the worker' },
+      ] },
+      { taskId: 'captured-task', nodeId: 'desk', status: 'running', captureConversation: true, progressTail: [
+        { phase: 'assistant', detail: '这是显式开启后回传的回答' },
+        { phase: 'tool', detail: 'read_file' },
+      ] },
+    ],
+  }
+  const result = mobileSnapshot({ registry }, 'zh-CN')
+  const privateTask = result.tasks.find((item) => item.title === 'private-task')
+  const capturedTask = result.tasks.find((item) => item.title === 'captured-task')
+  assert.match(privateTask.subtitle, /进度: testing · 正在跑回归测试/)
+  assert.ok(!privateTask.subtitle.includes('private answer'))
+  assert.ok(!privateTask.subtitle.includes('hidden-tool-name'))
+  assert.match(capturedTask.subtitle, /副机 Agent: 这是显式开启后回传的回答/)
+  assert.match(capturedTask.subtitle, /工具: read_file/)
+  assert.ok(capturedTask.subtitle.length <= 320)
+})
+
 test('mobileSnapshot：worker / 未配置 / 英文回退状态有明确信息', () => {
   const worker = mobileSnapshot({ worker: { nodeId: 'desk', online: true, running: 2, queued: 3 } }, 'en-US')
   assert.equal(worker.online, 1)
   assert.equal(worker.active, 5)
   assert.match(worker.note, /Worker/)
   assert.equal(worker.nodes[0].trailing, 'Online')
+  assert.match(mobileSnapshot({ worker: { ready: false, running: 0, queued: 0 } }, 'en-US').note, /did not initialize/)
   assert.equal(mobileSnapshot({ unconfigured: true }, 'zh-CN').online, '—')
   assert.match(mobileSnapshot({ unconfigured: true }, 'zh-CN').note, /选择角色/)
 })

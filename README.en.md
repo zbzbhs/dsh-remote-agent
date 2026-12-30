@@ -33,7 +33,7 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.12.2 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
+| **Status** | 0.12.3 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
 | **DSH** | 0.2.0-rc.2; 0.4.0-rc.1 integration-verified with its real AgentLoop, JSONL backend, and Cordis 4.3.0 |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
@@ -47,7 +47,7 @@ change diffs (unified diffs of text-file edits), final artifacts, log tail,
 
 **dsh-go mobile**: the DSH host running this plugin also needs a compatible dsh-go native bridge, and the phone app must be able to reach its HTTP panel channel. The panel is read-only: it shows host-wide nodes, task states, approval counts, recent progress, and whether an Agent task is a new session or an explicit continuation. Bounded worker Agent/tool snippets appear only when `captureConversation` was explicitly enabled at dispatch. It does not dispatch, approve, cancel, or write files from the phone. It lists at most 12 nodes and 20 tasks and reports the total counts. Without the bridge, the desktop plugin is unaffected and tool lookups can still render native result cards; live panels over Relay depend on the host transport. The desktop Web panel also gains narrow-layout wrapping, larger touch targets, search, and status filters. **Automated bridge checks pass; a physical dsh-go device has not yet been verified.**
 
-**Configuration and role switching**: role settings saved by the setup flow live in the plugin-owned `instance.json`, so they survive DSH restarts and patch rewrites. When host services are available and no task is active, the plugin attempts to unload the old role and mount the new one immediately. Active work or worker storage initialization failures block the live switch and report that a restart is needed. Automated transition and rollback tests pass, but this release has not been live-verified against an updated DSH host. When the host exposes `workspaceRegistry`, the plugin registers a dedicated “Remote agents” workspace under its state directory for selection in DSH. It does not automatically switch the current session to it.
+**Configuration and role switching** support live application. The setup flow persists settings in the plugin-owned `instance.json`, which survives DSH restarts and patch rewrites. With the required host services available and no active tasks, initial setup, role changes, and connection updates within the same role are applied immediately. Saving unchanged settings keeps the current connection. Running or queued tasks preserve the current runtime settings and display a pending result with a retry button. Missing services or initialization failures include a restart message and a specific reason. An isolated probe passes with real Cordis 4.3.0 and simulated DSH services. Full two-machine Desktop acceptance remains outstanding. When the host exposes `workspaceRegistry`, the plugin registers a dedicated “Remote agents” workspace under its state directory for selection in DSH. The current session keeps its workspace.
 
 > **Works out of the box**: restart DSH after install and the bundled patch
 > defaults `role: auto` (no `hubUrl` ⇒ hub), which takes effect automatically.

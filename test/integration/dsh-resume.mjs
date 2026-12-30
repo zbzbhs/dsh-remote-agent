@@ -1,6 +1,7 @@
 /**
- * Optional real DSH persistence test (#2). Run in a clean checkout:
+ * Optional real DSH AgentLoop integration test (#2). Run in a clean checkout against either supported release line:
  * npm install --no-save --ignore-scripts @deepseek-ai/dsh-agent-loop-testkit@0.3.0-rc.5 @deepseek-ai/dsh-session-persistence-jsonl@0.3.0-rc.5
+ * npm install --no-save --ignore-scripts @deepseek-ai/dsh-agent-loop-testkit@0.4.0-rc.1 @deepseek-ai/dsh-session-persistence-jsonl@0.4.0-rc.1
  * node --test test/integration/dsh-resume.mjs
  * Only the provider is simulated. No credentials or network calls required.
  */
@@ -19,6 +20,7 @@ test('DSH JSONL: restore only on request and return only this turn', async (t) =
   const cwd = mkdtempSync(join(tmpdir(), 'dsh-real-resume-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const requests = []
+  const events = []
   class OfflineAdapter extends LlmAdapter {
     async *stream(options) {
       requests.push(JSON.stringify(options.messages))
@@ -38,7 +40,9 @@ test('DSH JSONL: restore only on request and return only this turn', async (t) =
       ctx.get('llm').registerAdapter(['offline'], new OfflineAdapter())
       const runner = new InProcessRunner({ ctx, nodeId: 'test' })
       const result = await runner.run({ taskId: `t-${n}`, goal: `question-${n}`, cwd,
-        model: { provider: 'offline', model: 'test' }, timeoutMs: 5000, checkpoint })
+        model: { provider: 'offline', model: 'test' }, timeoutMs: 5000, checkpoint,
+        onEvent: (event) => events.push(event),
+      })
       assert.ok(result.ok, result.stderr)
       assert.equal(result.final, `reply-${n}`)
       assert.ok(result.checkpoint)
@@ -48,6 +52,8 @@ test('DSH JSONL: restore only on request and return only this turn', async (t) =
     }
   }
   const first = await turn(1)
+  assert.ok(events.some((event) => event.kind === 'assistant' && event.text === 'reply-1'),
+    'live assistant events must reach the remote task progress callback')
   const second = await turn(2, first)
   assert.equal(second.sessionId, first.sessionId)
   assert.match(requests[1], /question-1/)

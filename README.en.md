@@ -33,12 +33,12 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.12.1 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
-| **DSH** | Live-verified on 0.2.0-rc.2; newer Agent API has unit coverage, not yet live-verified |
+| **Status** | 0.12.2 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
+| **DSH** | 0.2.0-rc.2; 0.4.0-rc.1 integration-verified with its real AgentLoop, JSONL backend, and Cordis 4.3.0 |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1141 (1137 pass / 4 skip) · 137 doc-drift assertions · eslint strict |
+| **Tests** | 1144 (1139 pass / 5 skip) · 137 doc-drift assertions · eslint strict |
 
 **Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
 memory badges, task dispatch, task states, result summaries, workspace changes,

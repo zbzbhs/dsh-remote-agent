@@ -43,6 +43,12 @@ const setupRoutes = read('lib/setup-routes.js')
 
 /* ═══════════════ 1. role auto 推断（核心）═══════════════ */
 
+test('插件引擎范围纳入已验证的 DSH 0.4.0-rc.1', () => {
+  const engines = JSON.parse(read('package.json')).engines
+  assert.equal(engines.dsh,
+    '>=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0')
+})
+
 test('开箱即用：role 默认 auto（不是 hub，也不是空）', () => {
   const code = stripComments(read('lib/index.js'))
   const m = /role:\s*z[\s\S]{0,900}?\.default\((['"])(.*?)\1\)/.exec(code)

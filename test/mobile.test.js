@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { mobileSnapshot, mobileToolCard, mobileView, registerMobilePanel } from '../lib/mobile.js'
+
+test('dsh-go mobile entry labels fit compact controls and the panel is reachable from plugin details', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const { contributes } = manifest.dshGo
+  const dispatch = contributes['composer.tools'].find((item) => item.id === 'remote-dispatch')
+  assert.ok(dispatch, 'the chat composer should expose a remote agents entry')
+  assert.deepEqual(dispatch.label, { zh: '远程同事', en: 'Agents' })
+  for (const [locale, text] of Object.entries(dispatch.label)) {
+    assert.ok(Array.from(text).length <= 8, `${locale} composer label must fit dsh-go's 8-character limit`)
+  }
+  const panel = contributes.panels.find((item) => item.id === 'remote-agents')
+  assert.ok(panel.placement.includes('plugin'), 'the remote overview should be discoverable on the plugin details page')
+  for (const fallback of ['session.tab', 'features', 'chat.panel']) {
+    assert.ok(panel.placement.includes(fallback), `keep the existing ${fallback} entry for older app versions`)
+  }
+})
 
 test('mobileSnapshot：只读、截断、待审批置顶，并且绝不泄漏任务正文和路径', () => {
   const tasks = [

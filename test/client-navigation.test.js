@@ -71,6 +71,7 @@ test('the mounted panel switches navigation routes and renders only the selected
   walk(tree, (node) => { if (node.type === 'nav' && node.props.className === 'dra-nav') nav = node })
   assert.ok(nav, 'primary navigation should be present')
   assert.match(textOf(tree), /连接你的第一位远程同事/)
+  assert.match(textOf(tree), /不必打开此面板.*\/remote-task.*\/remote-status/, 'direct chat dispatch and status commands should be discoverable on the overview')
   const bodyOf = (value) => {
     let body
     walk(value, (node) => { if (node.type === 'div' && node.props.className === 'dra-body') body = node })

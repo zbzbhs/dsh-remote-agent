@@ -372,16 +372,42 @@ test('setup state 如实报告 configured（面板据此区分引导/切换）',
 })
 
 
-test('顶部导航会展开目标分区并滚动，不会在再次点击时将它收起', () => {
+test('顶部导航直接切换到独立页面，不依赖长页滚动或折叠状态', () => {
   const code = stripComments(client)
   const start = code.indexOf('function navigateTo(section)')
   assert.ok(start >= 0, '应存在顶部导航处理器')
   const end = code.indexOf('function dispatch()', start)
   const handler = code.slice(start, end)
-  assert.match(handler, /if \(!showCfg\) setShowCfg\(true\)/, '设置按钮只负责展开设置区')
-  assert.match(handler, /if \(!showPair\) setShowPair\(true\)/, '副机接入按钮只负责展开接入区')
-  assert.match(handler, /requestAnimationFrame\(function \(\) \{ window\.requestAnimationFrame\(scroll\) \}\)/, '等待两次渲染帧后再滚动到展开后的目标')
-  assert.match(handler, /scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\)/, '导航需要把目标区滚入视口')
+  assert.match(handler, /const pages = \['overview', 'tasks', 'dispatch', 'nodes', 'pairing', 'settings'\]/,
+    '导航目标必须有明确白名单')
+  assert.match(handler, /setPage\(section\)/, '点击导航应直接切换当前页面')
+  assert.match(handler, /section === 'pairing' && !pair\) loadPair\(\)/, '首次进入副机接入页应加载配对信息')
+  assert.doesNotMatch(handler, /scrollIntoView|requestAnimationFrame|showCfg|showPair/,
+    '导航不应依赖滚动定位或旧的折叠状态')
+
+  assert.match(code, /h\('nav', \{ className: 'dra-nav', 'aria-label': '远程同事导航' \}/,
+    '应提供语义明确且可访问的主导航')
+  assert.match(code, /'aria-current': page === entry\[0\] \? 'page' : undefined/,
+    '当前页面应向辅助技术暴露')
+  assert.match(code, /page === 'tasks' \? h\('div', null, purgeAction, taskSection\)/,
+    '任务导航应直接显示任务页面')
+  assert.match(code, /page === 'dispatch' \? dispatchForm/,
+    '派单导航应直接显示派单页面')
+  assert.match(code, /page === 'settings' \? settingsContent/,
+    '设置导航应直接显示设置页面')
+})
+
+test('即时切换返回主面板后重新读取生效配置，设置页不保留旧快照', () => {
+  const code = stripComments(client)
+  const effectAt = code.indexOf("apiGet('/config')")
+  assert.ok(effectAt >= 0, '应读取 Host 的当前配置')
+  const effect = code.slice(Math.max(0, effectAt - 150), effectAt + 500)
+  assert.match(effect, /\[setCfg, cfgTick\]/, '配置 effect 应响应显式刷新键')
+  const start = code.indexOf('function refreshRolePanel()')
+  const end = code.indexOf('function navigateTo(section)', start)
+  assert.ok(start >= 0 && end > start)
+  assert.match(code.slice(start, end), /setCfgTick\(function \(n\) \{ return n \+ 1 \}\)/,
+    '返回主面板时应触发配置重新读取')
 })
 
 test('client：设置区有「切换角色」按钮', () => {

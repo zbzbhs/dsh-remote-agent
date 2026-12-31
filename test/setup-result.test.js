@@ -66,6 +66,8 @@ test('genuine restart requirement retains recovery guidance', () => {
   const view = setupView({ role: 'hub', applied: false, restartRequired: true, note: '缺少 tools 服务，需要重启 DSH。' })()
   assert.match(text(view), /缺少 tools 服务/)
   assert.match(text(view), /必须/)
+  assert.match(text(view), /运行中的配置尚未切换/)
+  assert.match(text(view), /上方已列出本次未能即时应用的原因/)
   assert.doesNotMatch(text(view), /配置只在启动时读取/)
 })
 

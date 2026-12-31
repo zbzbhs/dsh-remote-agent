@@ -33,17 +33,14 @@ explicitly pull them.
 
 | | |
 |---|---|
-| **Status** | 0.12.3 —— live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
+| **Status** | 0.13.0 —— redesigned six-page hub panel, dispatch-to-tracking flow, live role switching, chat commands, task progress and opt-in conversation snippets, plus a dsh-go mobile entry; CI covers Windows / macOS / Linux |
 | **DSH** | 0.2.0-rc.2; 0.4.0-rc.1 integration-verified with its real AgentLoop, JSONL backend, and Cordis 4.3.0 |
 | **Platforms** | Windows (fully verified) · Linux / macOS (CI covered) |
 | **Dependencies** | DSH provides `@deepseek-ai/schemastery`; all other runtime code uses `node:` built-ins |
 | **Node** | `^22.19.0 \|\| >=24.0.0` |
-| **Tests** | 1144 (1139 pass / 5 skip) · 137 doc-drift assertions · eslint strict |
+| **Tests** | 1158 (1153 pass / 5 skip) · 137 doc-drift assertions · eslint strict |
 
-**Web panel**（sidebar → "远程同事" / Remote co-worker）：node list with CPU /
-memory badges, task dispatch, task states, result summaries, workspace changes,
-change diffs (unified diffs of text-file edits), final artifacts, log tail,
-**environment health-check**, **workspace sharing (SMB)**, model dropdown.
+**Web panel**（sidebar → "远程同事" / Remote co-worker）：the hub UI is split into six direct pages — Overview, Tasks, Dispatch, Nodes, Pairing, and Settings — instead of one long page. Overview shows online nodes, task counts, recent tasks, and quick actions; selecting a recent task opens its detail. A successful dispatch opens tracking for the new task and clears prior search/status filters so the new task cannot be hidden by stale filters. Task details retain summaries, workspace changes, diffs, artifacts, logs, and progress. Settings groups environment checks and SMB workspace sharing. On narrow screens the navigation wraps into visible rows with larger touch targets; returning from a live role change reloads the effective configuration.
 
 **dsh-go mobile**: the DSH host running this plugin also needs a compatible dsh-go native bridge, and the phone app must be able to reach its HTTP panel channel. The panel is read-only: it shows host-wide nodes, task states, approval counts, recent progress, and whether an Agent task is a new session or an explicit continuation. Bounded worker Agent/tool snippets appear only when `captureConversation` was explicitly enabled at dispatch. It does not dispatch, approve, cancel, or write files from the phone. It lists at most 12 nodes and 20 tasks and reports the total counts. Without the bridge, the desktop plugin is unaffected and tool lookups can still render native result cards; live panels over Relay depend on the host transport. The desktop Web panel also gains narrow-layout wrapping, larger touch targets, search, and status filters. **Automated bridge checks pass; a physical dsh-go device has not yet been verified.**
 
@@ -61,10 +58,6 @@ change diffs (unified diffs of text-file edits), final artifacts, log tail,
 > IP > LAN IP > loopback. Set `listenHost: '100.x.x.x'` to pin it.
 > **`0.0.0.0` is always rejected** (newer DSH refuses wildcard addresses —
 > binding one crashes DSH on startup). See *Install* below.
-
-<p align="center">
-  <img src="docs/screenshots/panel-main.png" width="720" alt="Web panel: nodes, dispatch form, task list">
-</p>
 
 <p align="center">
   <img src="docs/screenshots/panel-task-detail.png" width="720" alt="Task detail: summary, workspace changes, final artifacts">

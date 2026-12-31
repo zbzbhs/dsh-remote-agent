@@ -932,7 +932,8 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
     && /export function renderEnvChecks/.test(envLib)
     && /UI_API_PREFIX\}\/env-check/.test(uiSrc2)
     && /apiGet\('\/env-check'\)/.test(clientSrc2)
-    && /'体检'/.test(clientSrc2),
+    && /runEnvCheck/.test(clientSrc2)
+    && /'运行环境体检'/.test(clientSrc2),
     'lib/env-check.js + ui-routes.js /env-check + client.js 体检按钮')
 
   check('78', '环境体检：覆盖静默失败项 + 每条带修法 + 不代下载',
@@ -1342,17 +1343,21 @@ check('65', 'eslint 严格档：lint script + 配置文件 + CI job 三件套齐
     && !/spawnSync\(\s*['"`](winget|brew|apt|choco|curl|wget)/.test(extSrc),
     'lib/external-tools.js（探测 + 说明 + 命令，不执行）')
 
-  check('95', 'UI：折叠区块（信息密度）—— 首屏只留当下需要的',
-    // 原生 details（零 JS 状态）
-    /className: 'dra-fold'/.test(clientSrc7)
-    && /<details|h\('details'/.test(clientSrc7)
-    // 折叠样式
-    && /\.dra-fold/.test(clientSrc7)
-    // 默认展开策略：没节点时展开接入
-    && /open: state\.nodes\.length === 0/.test(clientSrc7)
-    // 体检有失败项时默认展开
-    && /open: Boolean\(envCheck && envCheck\.failed > 0\)/.test(clientSrc7),
-    'lib/client.js（Fold 组件 + dra-fold 样式 + 默认展开策略）')
+  check('95', 'UI：显式页面导航 + 窄屏可用，任务/设置不再依赖长页滚动',
+    // 语义导航：页面目标白名单、激活态和点击切换
+    /className: 'dra-nav'/.test(clientSrc7)
+    && /'aria-current': page === entry\[0\] \? 'page' : undefined/.test(clientSrc7)
+    && /\.dra-nav-btn:focus-visible/.test(clientSrc7)
+    && /setPage\(section\)/.test(clientSrc7)
+    // 核心目的地直接渲染；保留高级工作区共享的原生折叠
+    && /page === 'tasks' \? h\('div', null, purgeAction, taskSection\)/.test(clientSrc7)
+    && /page === 'dispatch' \? dispatchForm/.test(clientSrc7)
+    && /page === 'settings' \? settingsContent/.test(clientSrc7)
+    && /h\('details'/.test(clientSrc7)
+    // 窄屏触控目标 + 换行导航（不用用户猜还有隐藏标签）
+    && /\.dra-nav-btn\{[^}]*min-height:42px/.test(clientSrc7)
+    && /\.dra-nav\{padding:6px 8px;flex-wrap:wrap;overflow:visible\}/.test(clientSrc7),
+    'lib/client.js（直接路由 + aria-current + 窄屏换行导航 + SMB 折叠）')
 }
 
 /* ── 96. README 必须介绍四项新能力（2026-10-20）──

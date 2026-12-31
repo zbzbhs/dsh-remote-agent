@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-agent",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "type": "module",
   "description": "把另一台电脑变成你 DSH 的远程 Agent 同事：副机本地持久跑任务、独立 Agent 循环，只回传 handoff 摘要与产物清单，成品按需拉取。",
   "license": "MIT",
@@ -117,8 +117,8 @@
         {
           "id": "remote-dispatch",
           "label": {
-            "zh": "远程派单",
-            "en": "Remote task"
+            "zh": "远程同事",
+            "en": "Agents"
           },
           "icon": "computer",
           "panel": "remote-agents"
@@ -133,6 +133,7 @@
           },
           "icon": "computer",
           "placement": [
+            "plugin",
             "session.tab",
             "features",
             "chat.panel"

@@ -416,7 +416,8 @@ test('client：设置区有「切换角色」按钮', () => {
   // 点击后应打开 SetupView（不是另写一套写盘逻辑）
   const i = code.indexOf("'切换角色'")
   const seg = code.slice(Math.max(0, i - 600), i + 200)
-  assert.match(seg, /setSwitchRole\(true\)/, '点击应打开切换视图')
+  assert.match(seg, /onClick:\s*openRoleSettings/, '点击应读取当前设置并打开切换视图')
+  assert.match(code, /function openRoleSettings\(\)[\s\S]*apiGetPath\(SETUP_STATE_PATH\)[\s\S]*setSwitchRole\(true\)/, '读取当前设置后打开切换视图')
 })
 
 test('client：切换模式复用 SetupView（写盘只有一份实现）', () => {

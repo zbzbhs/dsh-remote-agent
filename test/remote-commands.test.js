@@ -95,3 +95,12 @@ test('remote commands honor the session gate and surface tool failures', async (
   assert.equal(failed.kind, 'error')
   assert.match(failed.text, /remote node offline/)
 })
+
+
+test('commands without arguments omit input and all input hints are nonempty', () => {
+  const commands = createRemoteCommands()
+  assert.equal(commands.find((item) => item.name === 'remote-nodes').input, undefined)
+  for (const item of commands) {
+    if (item.input) assert.ok(typeof item.input.hint === 'string' && item.input.hint.trim())
+  }
+})

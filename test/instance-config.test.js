@@ -204,3 +204,16 @@ test('instance：重复写覆盖旧值（不是追加）', (t) => {
   const back = readInstanceConfig({ stateDir: dir })
   assert.equal(back.role, 'worker', '后写的应覆盖先写的')
 })
+
+test('worker credentials and identity survive a loader rewrite, including explicit clearing', (t) => {
+  const stateDir = tmpDir(t)
+  assert.equal(writeInstanceConfig({ role: 'worker', token: 'nt_test_only', pinnedHubFingerprint: 'hubfp1-' + 'a'.repeat(22) }, { stateDir }).ok, true)
+  const restored = mergeInstanceConfig({ stateDir, role: 'auto', token: '', pinnedHubFingerprint: '' }).config
+  assert.equal(restored.role, 'worker')
+  assert.equal(restored.token, 'nt_test_only')
+  assert.equal(restored.pinnedHubFingerprint, 'hubfp1-' + 'a'.repeat(22))
+  writeInstanceConfig({ role: 'worker', token: '', pinnedHubFingerprint: '' }, { stateDir })
+  const cleared = mergeInstanceConfig({ stateDir, token: 'old-secret', pinnedHubFingerprint: 'old-pin' }).config
+  assert.equal(cleared.token, '')
+  assert.equal(cleared.pinnedHubFingerprint, '')
+})

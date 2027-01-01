@@ -216,3 +216,38 @@ test('offline configured nodes lead to pairing, not a disabled dispatch form', (
   })
   assert.equal(active, '副机接入')
 })
+
+
+test('worker connection settings load the effective role and preserve existing roots', async () => {
+  const setup = { configured: true, current: { role: 'worker', roots: ['D:/work'], hubUrl: 'ws://hub.test/node', transportMode: 'direct' } }
+  const requested = []
+  const panel = mountPanel({
+    initialState: { loading: false, error: '', mode: 'worker', nodes: [], tasks: [], worker: { online: true, tasks: {}, roots: ['D:/work'] } },
+    fetch: async (url) => { requested.push(url); return { ok: true, json: async () => setup } },
+  })
+  let settings
+  walk(panel.render(), (node) => { if (node.type === 'button' && textOf(node) === '连接与角色') settings = node })
+  assert.ok(settings)
+  settings.props.onClick()
+  await new Promise((resolve) => setImmediate(resolve))
+  const form = panel.render()
+  assert.ok(requested.some((url) => url.endsWith('/setup/state')))
+  assert.equal(form.type.name, 'SetupView')
+  assert.equal(form.props.setup, setup)
+  assert.equal(form.props.switching, true)
+  form.props.onCancel()
+  assert.match(textOf(panel.render()), /已连上主机/)
+})
+
+test('worker settings fetch failure keeps the current panel and shows an error', async () => {
+  const panel = mountPanel({
+    initialState: { loading: false, error: '', mode: 'worker', nodes: [], tasks: [], worker: { online: true, tasks: {} } },
+    fetch: async () => { throw new Error('offline') },
+  })
+  let settings
+  walk(panel.render(), (node) => { if (node.type === 'button' && textOf(node) === '连接与角色') settings = node })
+  settings.props.onClick()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.match(textOf(panel.render()), /读取连接设置失败.*offline/)
+  assert.match(textOf(panel.render()), /已连上主机/)
+})

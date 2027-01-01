@@ -190,3 +190,12 @@ test('applyWorker：pair 无效只降级不炸（返回可用 disposer，且走�
   dispose()
   assert.ok(warnings.some((w) => w.includes('配对码')), '无效 pair 必须有一条人话警告')
 })
+
+test('pairing controls the transport when a schema default has no endpoint', () => {
+  const direct = encodePairCode({ hubUrl: 'ws://100.64.0.2:19387/api/remote-agent/node', token: 'nt_test' })
+  const expanded = expandPairConfig({ pair: direct, transportMode: 'relay', hubUrl: '', relayUrl: '' })
+  assert.equal(expanded.config.transportMode, 'direct')
+  assert.equal(expanded.config.token, 'nt_test')
+  const relay = encodePairCode({ relayUrl: 'wss://relay.example.test/relay', token: 'relay_test' })
+  assert.equal(expandPairConfig({ pair: relay, transportMode: 'direct', hubUrl: '', relayUrl: '' }).config.transportMode, 'relay')
+})

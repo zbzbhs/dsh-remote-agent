@@ -945,3 +945,25 @@ test('continuation: worker owns the binding, one successor across restart and ca
   engine.syncAll()
   assert.ok(!JSON.stringify(frames.at(-1)).includes(checkpoint.sessionId))
 })
+
+
+test('reconnect replays result cards and final manifests, including older durable records', async (t) => {
+  const root = tmpRoot(t)
+  const { engine, frames, workspace } = makeEngine(t, { root })
+  dispatchExec(engine, { goal: writeFileCmd('proof.txt', 'reconnect-ok'), taskId: 't-replay', workspace, outputs: ['proof.txt'] })
+  await waitFrame(frames, 'task/end', (data) => data.taskId === 't-replay')
+  const original = frames.find((frame) => frame.type === 'task/summary' && frame.data.taskId === 't-replay')
+  assert.ok(original)
+  assert.deepEqual(engine.store.get('t-replay').handoff, original.data.handoff)
+  frames.length = 0
+  engine.syncAll()
+  assert.equal(frames[0].type, 'task/sync')
+  const replay = frames.find((frame) => frame.type === 'task/summary')
+  assert.deepEqual(replay.data.handoff, original.data.handoff)
+  engine.store.update('t-replay', { handoff: undefined })
+  frames.length = 0
+  engine.syncAll()
+  const migrated = frames.find((frame) => frame.type === 'task/summary')
+  assert.deepEqual(migrated.data.handoff.artifacts, original.data.handoff.artifacts)
+  assert.equal(migrated.data.handoff.summary.text, original.data.handoff.summary.text)
+})

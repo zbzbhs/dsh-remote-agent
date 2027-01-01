@@ -238,3 +238,95 @@ async function waitFor(fn, label, timeoutMs = 3000) {
   }
   return false
 }
+
+
+test('fresh ESM generation releases the previous host registrations', async () => {
+  const { ctx, upgrades, exact, tools } = makeStrictCtx()
+  const config = baseConfig({ stateDir: tmpState() })
+  const first = apply(ctx, config)
+  const reloaded = await import(`../lib/index.js?reload=${Date.now()}`)
+  const second = reloaded.apply({ ...ctx }, config)
+  try {
+    assert.equal(upgrades.size, 1)
+    assert.ok(tools.size > 0)
+    first.dispose()
+    assert.equal(upgrades.size, 1)
+  } finally { second.dispose() }
+  assert.equal(exact.size, 0)
+  assert.equal(upgrades.size, 0)
+  assert.equal(tools.size, 0)
+})
+
+test('owning context unload releases routes without relying on returned handles', () => {
+  const { ctx, exact, upgrades, tools } = makeStrictCtx()
+  const effects = []
+  ctx.effect = (fn) => { const stop = fn(); effects.push(stop); return stop }
+  apply(ctx, baseConfig({ stateDir: tmpState() }))
+  assert.equal(upgrades.size, 1)
+  for (const stop of effects.reverse()) stop?.()
+  assert.equal(exact.size, 0)
+  assert.equal(upgrades.size, 0)
+  assert.equal(tools.size, 0)
+})
+
+test('failed hub registration rolls back routes and allows retry', () => {
+  const { ctx, exact, upgrades, tools } = makeStrictCtx()
+  const register = ctx.webServer.register.bind(ctx.webServer)
+  ctx.webServer.register = (route) => {
+    if (route.path.endsWith('/healthz')) throw new Error('simulated host registration failure')
+    return register(route)
+  }
+  const config = baseConfig({ stateDir: tmpState() })
+  assert.throws(() => apply(ctx, config), /simulated host registration failure/)
+  assert.equal(exact.size, 0)
+  assert.equal(upgrades.size, 0)
+  assert.equal(tools.size, 0)
+  ctx.webServer.register = register
+  const recovered = apply(ctx, config)
+  assert.equal(upgrades.size, 1)
+  recovered.dispose()
+})
+
+
+test('Cordis service proxies share generation ownership across reads and contexts', () => {
+  const { ctx, upgrades, exact } = makeStrictCtx()
+  const original = ctx.webServer
+  Object.defineProperty(ctx, 'webServer', { get: () => new Proxy(original, {
+    get(target, key) {
+      return key === Symbol.for('cordis.original') ? target : Reflect.get(target, key)
+    },
+  }) })
+  const config = baseConfig({ stateDir: tmpState() })
+  const first = apply(ctx, config)
+  const second = apply(Object.create(ctx), config)
+  try {
+    assert.equal(upgrades.size, 1)
+    first.dispose()
+    assert.equal(upgrades.size, 1)
+  } finally { second.dispose() }
+  assert.equal(exact.size, 0)
+})
+
+
+test('chat command registration failure releases earlier commands before retry', () => {
+  const { ctx, exact, upgrades } = makeStrictCtx()
+  const commands = new Map()
+  let fail = true
+  ctx.tools.execute = async () => ({ results: [] })
+  ctx.commands = { register(definition) {
+    if (definition.input) assert.ok(definition.input.hint.trim())
+    if (fail && definition.name === 'remote-nodes') throw new Error('command registration failed')
+    assert.ok(!commands.has(definition.name))
+    commands.set(definition.name, definition)
+    return () => commands.delete(definition.name)
+  } }
+  const config = baseConfig({ stateDir: tmpState() })
+  assert.throws(() => apply(ctx, config), /command registration failed/)
+  assert.equal(commands.size, 0)
+  assert.equal(exact.size, 0)
+  assert.equal(upgrades.size, 0)
+  fail = false
+  const recovered = apply(ctx, config)
+  try { assert.equal(commands.size, 4) } finally { recovered.dispose() }
+  assert.equal(commands.size, 0)
+})

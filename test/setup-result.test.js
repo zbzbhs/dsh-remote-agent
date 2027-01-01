@@ -77,3 +77,52 @@ test('retry errors remain visible on the saved result screen', async () => {
   await new Promise((resolve) => setImmediate(resolve))
   assert.match(text(render()), /network disconnected/)
 })
+import { encodePairCode } from '../lib/pairing.js'
+
+function pairingForm(fetchImpl) {
+  const states = []
+  let index = 0
+  const React = {
+    useState(initial) {
+      const slot = index++
+      if (!(slot in states)) states[slot] = initial
+      return [states[slot], (next) => { states[slot] = typeof next === 'function' ? next(states[slot]) : next }]
+    },
+  }
+  const h = (type, props, ...children) => ({ type, props: props || {}, children: children.flat() })
+  const component = vm.runInNewContext(`(${source.slice(start, end)})`, {
+    React, h, StyleTag() {}, fetch: fetchImpl,
+    SETUP_APPLY_PATH: '/api/remote-agent/setup/apply',
+    window: { atob: (value) => Buffer.from(value, 'base64').toString('binary') },
+  })
+  const props = { setup: { current: { role: 'worker', roots: ['D:/test'], transportMode: 'relay' } } }
+  const render = () => { index = 0; return component(props) }
+  render()
+  states[0] = 'worker'
+  return render
+}
+
+for (const wrapped of [false, true]) {
+  test(`pairing form forwards the complete credential-bearing code (${wrapped ? 'YAML line' : 'raw code'})`, async () => {
+    let submitted
+    const render = pairingForm(async (_url, request) => {
+      submitted = JSON.parse(request.body)
+      return { ok: true, json: async () => ({ role: 'worker', applied: true, restartRequired: false }) }
+    })
+    const pair = encodePairCode({ hubUrl: 'ws://100.64.0.2:19387/api/remote-agent/node', token: 'nt_test_only', hubFingerprint: 'hubfp1-' + 'a'.repeat(22) })
+    const value = wrapped ? `pair: '${pair}'` : pair
+    const input = nodes(render()).find((node) => node.type === 'input' && String(node.props.placeholder).startsWith('dshra1://'))
+    assert.ok(input)
+    input.props.onChange({ target: { value } })
+    const view = render()
+    assert.match(text(view), /已从配对码解析出连接信息/)
+    const save = nodes(view).find((node) => node.type === 'button' && text(node) === '确认，写入配置')
+    assert.ok(save)
+    save.props.onClick()
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(submitted.pair, value)
+    assert.equal(submitted.transportMode, 'direct')
+    assert.equal(submitted.hubUrl, 'ws://100.64.0.2:19387/api/remote-agent/node')
+    assert.equal(submitted.token, undefined)
+  })
+}
